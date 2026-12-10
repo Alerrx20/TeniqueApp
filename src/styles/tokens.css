@@ -1,0 +1,33 @@
+/*
+ * Tenique design tokens (taken from the mockups).
+ * Sober and editorial: white or near black, warm greys,
+ * a single brand colour (mojo red) for actions; amber only for allergens.
+ * Type: Inter Tight for headings + Inter for UI.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121212);
+  --bg2: light-dark(#f5f4f1, #1b1a19);
+  --bg3: light-dark(#eeece8, #252321);
+  --ink: light-dark(#191817, #f3f1ee);
+  --ink2: light-dark(#67625c, #aba59f);
+  --ink3: light-dark(#9b958e, #77716b);
+  --line: light-dark(#e9e6e1, #2b2927);
+  --brand: light-dark(#c8402a, #ff7b5f);
+  --onbrand: light-dark(#ffffff, #1b0c07);
+  --brandsoft: light-dark(#fbece8, #36201a);
+  --ok: light-dark(#2e7a4c, #72c691);
+  --warnbg: light-dark(#fff3dc, #33270f);
+  --warnink: light-dark(#7d4e00, #f2c46d);
+  --bar: light-dark(rgba(255, 255, 255, 0.86), rgba(22, 21, 20, 0.86));
+  /* Warm brand glow (behind the content, the active tab and the chef) */
+  --glow: light-dark(rgb(200 64 42 / 0.07), rgb(255 110 70 / 0.13));
+  --glow-strong: light-dark(rgb(200 64 42 / 0.12), rgb(255 110 70 / 0.26));
+
+  --head: 'Inter Tight Variable', 'Inter Variable', system-ui, sans-serif;
+  --body: 'Inter Variable', system-ui, sans-serif;
+
+  /* Heights of the fixed bars on mobile */
+  --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+  --safe-top: env(safe-area-inset-top);
+}

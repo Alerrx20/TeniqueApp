@@ -1,0 +1,86 @@
+import { Link } from 'react-router'
+import { useProfile } from '../../profile/ProfileContext'
+import { ALLERGEN_LABELS, conflictingAllergens, type Recipe } from '../domain/recipe'
+import { decimal, euros } from '../domain/format'
+import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
+import { Icon } from '../../../shared/ui/Icon'
+
+export function RecipeCard({ recipe: r }: { recipe: Recipe }) {
+  const { allergies, isFavorite, toggleFavorite } = useProfile()
+  const clash = conflictingAllergens(r, allergies)
+  const fav = isFavorite(r.id)
+
+  return (
+    // "Stretched link" card: the title is the link and covers the whole card,
+    // so the favorite button is not nested inside an <a>.
+    <article className="card">
+      <div className="pw">
+        <PhotoPlaceholder tone={r.tone} />
+        <button
+          className={`heart${fav ? ' on' : ''}`}
+          aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+          aria-pressed={fav}
+          onClick={() => toggleFavorite(r.id)}
+        >
+          <Icon name="heart" />
+        </button>
+        {r.aiGenerated && (
+          <span className="mark">
+            <Icon name="spark" />
+            IA
+          </span>
+        )}
+      </div>
+      <Link className="t stretched" to={`/recipe/${r.id}`}>
+        {r.title}
+      </Link>
+      <span className="meta">
+        <span className="star">★ {decimal(r.rating)}</span>
+        <span>{r.minutes} min</span>
+        <span>≈ {euros(r.pricePerServing)}</span>
+      </span>
+      {clash.length > 0 && (
+        <span className="alg">
+          <Icon name="alert" small />
+          Contiene {ALLERGEN_LABELS[clash[0]].toLowerCase()}
+        </span>
+      )}
+    </article>
+  )
+}
+
+/** Compact row (chef chat, shopping list) */
+export function RecipeRow({ recipe: r }: { recipe: Recipe }) {
+  return (
+    <Link className="rc" to={`/recipe/${r.id}`}>
+      <PhotoPlaceholder tone={r.tone} />
+      <div>
+        <b>{r.title}</b>
+        <span className="meta">
+          <span>{r.minutes} min</span>
+          <span>≈ {euros(r.pricePerServing)}/ración</span>
+        </span>
+      </div>
+    </Link>
+  )
+}
+
+export function Author({ recipe: r }: { recipe: Recipe }) {
+  if (r.official || !r.author)
+    return (
+      <>
+        <span className="av sm ic">
+          <img src={`${import.meta.env.BASE_URL}icons/icon-64.png`} alt="" />
+        </span>
+        Tenique
+      </>
+    )
+  return (
+    <>
+      <span className="av sm" style={{ background: r.author.color }}>
+        {r.author.name[0]}
+      </span>
+      {r.author.name}
+    </>
+  )
+}
