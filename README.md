@@ -33,7 +33,7 @@ src/
     search/            buscador con filtros y recetas ocultas por alergias
     recipes/           dominio (tipos, formato de cantidades), datos de ejemplo, tarjeta y ficha
     cooking/           modo cocina paso a paso (mantiene la pantalla encendida)
-    chef/              chat con el chef (respuestas simuladas hasta conectar la IA)
+    chef/              chat con el Chef IA (Gemini vía la Edge Function chef-chat)
     shopping-list/     lista de la compra (se guarda en el dispositivo)
     my-kitchen/        guardadas, mis recetas y colecciones
     profile/           perfil (alergias, favoritos) y onboarding de alergias
@@ -65,6 +65,7 @@ Para cambiar una, genera la imagen con el mismo encuadre sobre el fondo teal lis
 - **Cloudflare R2**: fotos (perfil y, más adelante, recetas). La app pide una URL firmada a la Edge Function `r2-upload-url` y sube la foto directamente a R2; las claves de R2 nunca llegan al navegador.
 - Sin claves en `.env.local` la app funciona en **modo invitado**: todo se guarda en el dispositivo.
 - Al entrar por primera vez en un dispositivo, sus favoritos (y, en una cuenta nueva, sus preferencias) se suben a la cuenta.
+- **Chef IA**: la app llama a la Edge Function `chef-chat`, que pregunta a **Google Gemini** con la clave guardada como secreto. Le pasa la conversación, las alergias y la dieta del perfil y el catálogo, y devuelve el texto y las recetas que sugiere (la app vuelve a quitar las que choquen con las alergias). Hay 10 mensajes al día por usuario, contados en `chef_usage` (vuelven a las 00:00, hora de Canarias). Sin sesión, el chef responde con recetas del catálogo sin IA.
 - Las alergias son datos de salud (RGPD art. 9): van en `user_health`, solo visibles para su dueño, y solo se suben si el usuario lo acepta en su perfil.
 
 ```
@@ -72,6 +73,7 @@ supabase/
   migrations/           esquema (profiles, user_health, favorites, media) con RLS
   functions/
     r2-upload-url/      firma subidas a R2 para usuarios con sesión
+    chef-chat/          Chef IA con Gemini (límite diario en chef_usage)
   config.toml
 src/
   shared/lib/supabase.ts       cliente (null si no hay claves)
@@ -89,13 +91,15 @@ src/
    npx supabase link --project-ref <id-del-proyecto>
    npx supabase db push
    npx supabase functions deploy r2-upload-url
+   npx supabase functions deploy chef-chat
    ```
-3. Secretos de la función (Supabase > Edge Functions > Secrets): los de `supabase/functions/.env.example`.
+3. Secretos de las funciones (Supabase > Edge Functions > Secrets): los de `supabase/functions/.env.example`. Para el chef, `GEMINI_API_KEY` (de [Google AI Studio](https://aistudio.google.com/apikey)) y, si quieres otro modelo, `GEMINI_MODEL`.
 4. En Supabase > Authentication > URL Configuration: _Site URL_ con la URL de la app y, en _Redirect URLs_, `http://localhost:5173/**` y la URL de producción con `/**`.
 
 ## Pendiente
 
-- Recetas, lista de la compra y colecciones en la nube, y la IA real del chef; ahora las recetas son las de los mockups.
+- Recetas, lista de la compra y colecciones en la nube; ahora las recetas son las de los mockups.
+- Gemini: el plan gratuito sirve para desarrollar, pero para abrir la app a usuarios del EEE/Reino Unido/Suiza las condiciones de Google piden usar el plan de pago (activar facturación en AI Studio).
 - RGPD: borrar la cuenta (con sus fotos de R2) y exportar los datos.
 - Fotos reales de las recetas (ahora son degradados provisionales).
 - Editor de recetas, comparador de precios y moderación.

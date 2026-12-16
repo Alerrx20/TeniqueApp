@@ -43,6 +43,12 @@ export type MediaRow = {
   created_at: string
 }
 
+export type ChefUsageRow = {
+  user_id: string
+  day: string
+  messages: number
+}
+
 type Table<Row, Required extends keyof Row> = {
   Row: Row
   Insert: Pick<Row, Required> & Partial<Row>
@@ -57,9 +63,13 @@ export type Database = {
       user_health: Table<UserHealthRow, 'user_id' | 'consent_at'>
       favorites: Table<FavoriteRow, 'user_id' | 'recipe_id'>
       media: Table<MediaRow, 'owner_id' | 'object_key' | 'kind' | 'content_type' | 'bytes'>
+      chef_usage: Table<ChefUsageRow, 'user_id' | 'day'>
     }
     Views: { [_ in never]: never }
-    Functions: { [_ in never]: never }
+    Functions: {
+      chef_consume: { Args: { p_user: string; p_limit: number }; Returns: number }
+      chef_refund: { Args: { p_user: string }; Returns: undefined }
+    }
     Enums: {
       allergen: Allergen
       diet: Diet

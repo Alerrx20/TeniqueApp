@@ -4,25 +4,29 @@ import { RECIPES, recipeById } from '../recipes/data/sample-recipes'
 import { allergenList, conflictingAllergens, type Allergen, type Recipe } from '../recipes/domain/recipe'
 import { RecipeRow } from '../recipes/ui/RecipeCard'
 import { useProfile } from '../profile/ProfileContext'
+import { useAuth } from '../auth/AuthContext'
+import { isBackendEnabled } from '../../shared/lib/supabase'
 import { RobotChef, type ChefState } from '../../shared/mascot/RobotChef'
 import { Icon } from '../../shared/ui/Icon'
 import { useSpeech } from './useSpeech'
 import { ChefAnswerSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
+import { askChef, ChefFailure, DAILY_LIMIT, remainingToday } from './askChef'
 
 interface Message {
   from: 'user' | 'chef'
   text: string
   recipes?: Recipe[]
+  /** Error shown in the chat, not sent back to the AI */
+  failed?: boolean
 }
 
 const SUGGESTIONS = ['¿Qué hay en mi nevera?', 'Recetas rápidas', 'Cocina canaria', 'Cena ligera', 'Un postre fácil']
-const DAILY_LIMIT = 10
 
 /**
- * Simulated answer until there is an AI backend:
+ * Offline answer for guests (the AI needs an account):
  * looks for catalogue recipes compatible with the profile.
  */
-function answer(question: string, allergies: Allergen[]): Message {
+function localAnswer(question: string, allergies: Allergen[]): Message {
   const q = question.toLowerCase()
   const compatible = RECIPES.filter((r) => !conflictingAllergens(r, allergies).length)
   const matching = compatible.filter(
@@ -32,40 +36,47 @@ function answer(question: string, allergies: Allergen[]): Message {
       (q.includes('canaria') && r.region === 'Canarias') ||
       ((q.includes('ligera') || q.includes('rápida')) && r.minutes <= 30),
   )
+  const intro = isBackendEnabled ? 'Inicia sesión para hablar con el Chef IA. Mientras, ' : ''
   return {
     from: 'chef',
     text: matching.length
-      ? 'Con tu perfil te propongo estas del catálogo:'
-      : 'No encuentro nada exacto, pero estas encajan con tu perfil:',
+      ? `${intro}${intro ? 'te' : 'Te'} propongo estas del catálogo:`
+      : `${intro}${intro ? 'estas' : 'Estas'} encajan con tu perfil:`,
     recipes: (matching.length ? matching : compatible).slice(0, 2),
   }
 }
 
-/** Opening messages when the chef is opened from a recipe ("Adaptar con el chef") */
-function adaptRecipeIntro(recipe: Recipe, allergies: Allergen[]): Message[] {
+/** Catalogue recipes the chef suggested, dropping any that clash with the profile's allergies */
+const safeRecipes = (ids: string[], allergies: Allergen[]) =>
+  ids.map((id) => recipeById(id)).filter((r): r is Recipe => Boolean(r) && !conflictingAllergens(r!, allergies).length)
+
+/** Opening question when the chef is opened from a recipe ("Adaptar con el chef") */
+const adaptQuestion = (recipe: Recipe) => `Adapta “${recipe.title}” a mi perfil`
+
+/** Guest version of the opening answer, without AI */
+function adaptRecipeLocal(recipe: Recipe, allergies: Allergen[]): Message {
   const clash = conflictingAllergens(recipe, allergies)
-  return [
-    { from: 'user', text: `Adapta “${recipe.title}” a mi perfil` },
-    clash.length
-      ? {
-          from: 'chef',
-          text: `Lleva ${allergenList(clash)}. Cuando esté conectada la IA te propondré sustitutos que mantengan la textura.`,
-        }
-      : {
-          from: 'chef',
-          text: 'Esta receta ya es compatible con tu perfil. Si quieres, te la preparo más rápida o para 2 raciones.',
-        },
-  ]
+  return clash.length
+    ? {
+        from: 'chef',
+        text: `Lleva ${allergenList(clash)}. Inicia sesión y te propondré sustitutos que mantengan la textura.`,
+      }
+    : {
+        from: 'chef',
+        text: 'Esta receta ya es compatible con tu perfil. Inicia sesión y te la preparo más rápida o para 2 raciones.',
+      }
 }
 
 export function ChefPage() {
   const [params] = useSearchParams()
-  const { allergies, name } = useProfile()
+  const { allergies, diets, name } = useProfile()
+  const { user, loading: authLoading } = useAuth()
+  const userId = user?.id ?? null
+  /** Answers come from Gemini (signed in) or from the local catalogue (guest) */
+  const aiEnabled = isBackendEnabled && Boolean(userId)
   const contextRecipe = recipeById(params.get('recipe') ?? undefined)
   const [chefState, setChefState] = useState<ChefState>('wave')
-  const [messages, setMessages] = useState<Message[]>(() =>
-    contextRecipe ? adaptRecipeIntro(contextRecipe, allergies) : [],
-  )
+  const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [remaining, setRemaining] = useState(DAILY_LIMIT)
   /** Waiting for the chef's answer (shows the answer skeleton) */
@@ -78,23 +89,68 @@ export function ChefPage() {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, pending])
 
-  const send = (question: string) => {
-    if (!question.trim() || !remaining) return
-    setMessages((m) => [...m, { from: 'user', text: question }])
-    setDraft('')
-    setRemaining((n) => n - 1)
-    setChefState('think')
-    setPending(true)
+  // Messages left today live in the account
+  useEffect(() => {
+    if (!aiEnabled || !userId) return
+    let cancelled = false
+    void remainingToday(userId).then((n) => !cancelled && setRemaining(n))
+    return () => {
+      cancelled = true
+    }
+  }, [aiEnabled, userId])
+
+  const reply = (message: Message) => {
+    setMessages((m) => [...m, message])
+    setPending(false)
+    setChefState('talk')
     timers.current.push(
-      window.setTimeout(() => {
-        setMessages((m) => [...m, answer(question, allergies)])
-        setPending(false)
-        setChefState('talk')
-      }, 1200),
-      window.setTimeout(() => setChefState('perfect'), 3200),
-      window.setTimeout(() => setChefState('idle'), 5200),
+      window.setTimeout(() => setChefState('perfect'), 2000),
+      window.setTimeout(() => setChefState('idle'), 4000),
     )
   }
+
+  const send = (question: string, recipe?: Recipe) => {
+    if (!question.trim() || !remaining || pending) return
+    const history = [...messages, { from: 'user' as const, text: question }]
+    setMessages(history)
+    setDraft('')
+    setChefState('think')
+    setPending(true)
+
+    if (!aiEnabled) {
+      setRemaining((n) => n - 1)
+      timers.current.push(window.setTimeout(() => reply(localAnswer(question, allergies)), 1200))
+      return
+    }
+
+    askChef({
+      messages: history.filter((m) => !m.failed).map(({ from, text }) => ({ from, text })),
+      allergies,
+      diets,
+      recipe: recipe ?? contextRecipe,
+    })
+      .then((answer) => {
+        setRemaining(answer.remaining)
+        reply({ from: 'chef', text: answer.reply, recipes: safeRecipes(answer.recipeIds, allergies) })
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ChefFailure && err.remaining !== undefined) setRemaining(err.remaining)
+        reply({
+          from: 'chef',
+          failed: true,
+          text: err instanceof ChefFailure ? err.message : 'No he podido responderte. Inténtalo de nuevo.',
+        })
+      })
+  }
+
+  // Opened from a recipe: once the session is known, ask the AI to adapt it (once, also under StrictMode)
+  const adaptAsked = useRef(false)
+  useEffect(() => {
+    if (authLoading || !contextRecipe || adaptAsked.current) return
+    adaptAsked.current = true
+    if (aiEnabled) send(adaptQuestion(contextRecipe), contextRecipe)
+    else setMessages([{ from: 'user', text: adaptQuestion(contextRecipe) }, adaptRecipeLocal(contextRecipe, allergies)])
+  }, [authLoading, aiEnabled, contextRecipe])
 
   const speech = useSpeech({
     onStart: () => setChefState('listen'),
@@ -179,7 +235,7 @@ export function ChefPage() {
         <div className="usage">
           {remaining} de {DAILY_LIMIT} hoy
           <i>
-            <b style={{ width: `${remaining * 10}%` }} />
+            <b style={{ width: `${(remaining / DAILY_LIMIT) * 100}%` }} />
           </i>
         </div>
       </div>
