@@ -27,7 +27,12 @@ const r2 = new AwsClient({
   service: 's3',
   region: 'auto',
 })
-const BUCKET_URL = `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com/${env('R2_BUCKET')}`
+// Accepts the bare account id or the S3 endpoint copied from Cloudflare (https://<id>.r2.cloudflarestorage.com)
+const ACCOUNT_ID = env('R2_ACCOUNT_ID')
+  .trim()
+  .replace(/^https?:\/\//, '')
+  .replace(/\.r2\.cloudflarestorage\.com.*$/, '')
+const BUCKET_URL = `https://${ACCOUNT_ID}.r2.cloudflarestorage.com/${env('R2_BUCKET').trim()}`
 const PUBLIC_URL = env('R2_PUBLIC_URL').replace(/\/$/, '')
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 

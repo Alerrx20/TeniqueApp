@@ -48,7 +48,14 @@ export async function uploadImage(file: File, kind: MediaKind): Promise<string> 
     throw new UploadFailure('No se ha podido subir la imagen. Inténtalo de nuevo.')
   }
 
-  const res = await fetch(data.uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type } })
+  let res: Response
+  try {
+    res = await fetch(data.uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type } })
+  } catch (err) {
+    // Usually the bucket's CORS policy or a wrong R2 account id / bucket name in the function secrets
+    console.error('[upload] could not reach R2', err)
+    throw new UploadFailure('No se ha podido subir la imagen. Revisa tu conexión e inténtalo de nuevo.')
+  }
   if (!res.ok) {
     console.error('[upload] R2 rejected the upload', res.status, await res.text())
     throw new UploadFailure('No se ha podido subir la imagen. Inténtalo de nuevo.')
