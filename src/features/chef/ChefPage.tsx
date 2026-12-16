@@ -7,6 +7,7 @@ import { useProfile } from '../profile/ProfileContext'
 import { RobotChef, type ChefState } from '../../shared/mascot/RobotChef'
 import { Icon } from '../../shared/ui/Icon'
 import { useSpeech } from './useSpeech'
+import { ChefAnswerSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
 
 interface Message {
   from: 'user' | 'chef'
@@ -67,13 +68,15 @@ export function ChefPage() {
   )
   const [draft, setDraft] = useState('')
   const [remaining, setRemaining] = useState(DAILY_LIMIT)
+  /** Waiting for the chef's answer (shows the answer skeleton) */
+  const [pending, setPending] = useState(false)
   const timers = useRef<number[]>([])
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages])
+  }, [messages, pending])
 
   const send = (question: string) => {
     if (!question.trim() || !remaining) return
@@ -81,9 +84,11 @@ export function ChefPage() {
     setDraft('')
     setRemaining((n) => n - 1)
     setChefState('think')
+    setPending(true)
     timers.current.push(
       window.setTimeout(() => {
         setMessages((m) => [...m, answer(question, allergies)])
+        setPending(false)
         setChefState('talk')
       }, 1200),
       window.setTimeout(() => setChefState('perfect'), 3200),
@@ -153,6 +158,7 @@ export function ChefPage() {
           <RobotChef state={chefState} />
         </div>
         {composer}
+        <p className="sugg-label">Sugerencias</p>
         {suggestions}
         <p className="legal">
           {remaining} de {DAILY_LIMIT} mensajes hoy · La IA puede equivocarse. Con alergias graves, revisa siempre las
@@ -193,6 +199,7 @@ export function ChefPage() {
             </div>
           ),
         )}
+        {pending && <ChefAnswerSkeleton />}
         <div ref={end} />
       </div>
 

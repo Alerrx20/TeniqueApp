@@ -15,7 +15,7 @@ export function RecipeCard({ recipe: r }: { recipe: Recipe }) {
     // so the favorite button is not nested inside an <a>.
     <article className="card">
       <div className="pw">
-        <PhotoPlaceholder tone={r.tone} />
+        <PhotoPlaceholder tone={r.tone} src={r.photo} />
         <button
           className={`heart${fav ? ' on' : ''}`}
           aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
@@ -35,7 +35,9 @@ export function RecipeCard({ recipe: r }: { recipe: Recipe }) {
         {r.title}
       </Link>
       <span className="meta">
-        <span className="star">★ {decimal(r.rating)}</span>
+        <span className="star">
+          <i>★</i> {decimal(r.rating)}
+        </span>
         <span>{r.minutes} min</span>
         <span>≈ {euros(r.pricePerServing)}</span>
       </span>
@@ -53,7 +55,7 @@ export function RecipeCard({ recipe: r }: { recipe: Recipe }) {
 export function RecipeRow({ recipe: r }: { recipe: Recipe }) {
   return (
     <Link className="rc" to={`/recipe/${r.id}`}>
-      <PhotoPlaceholder tone={r.tone} />
+      <PhotoPlaceholder tone={r.tone} src={r.photo} />
       <div>
         <b>{r.title}</b>
         <span className="meta">

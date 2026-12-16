@@ -90,6 +90,8 @@ export interface Recipe {
   rating: number
   ratingCount: number
   tone: Tone
+  /** Photo URL (optional): until there is one, the `tone` gradient is shown */
+  photo?: string
   ingredients: Ingredient[]
   steps: Step[]
 }

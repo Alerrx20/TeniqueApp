@@ -22,7 +22,7 @@ export function RecipePage() {
 
   const cover = (
     <div className="rtop">
-      <PhotoPlaceholder tone={r.tone} />
+      <PhotoPlaceholder tone={r.tone} src={r.photo} />
       <div className="btns">
         <button className="mobile-only" onClick={() => navigate(-1)} aria-label="Volver">
           <Icon name="left" />
@@ -59,7 +59,9 @@ export function RecipePage() {
     <>
       <h1 className="rt">{r.title}</h1>
       <div className="meta">
-        <span className="star">★ {decimal(r.rating)}</span>
+        <span className="star">
+          <i>★</i> {decimal(r.rating)}
+        </span>
         <span>{r.ratingCount} valoraciones</span>
         <span>{r.region}</span>
       </div>

@@ -1,12 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './layout/AppShell'
-import { HomePage } from '../features/home/HomePage'
-import { SearchPage } from '../features/search/SearchPage'
-import { RecipePage } from '../features/recipes/pages/RecipePage'
+import { ChefPage, HomePage, MyKitchenPage, RecipePage, SearchPage, ShoppingListPage } from './lazyPages'
 import { CookingModePage } from '../features/cooking/CookingModePage'
-import { ChefPage } from '../features/chef/ChefPage'
-import { ShoppingListPage } from '../features/shopping-list/ShoppingListPage'
-import { MyKitchenPage } from '../features/my-kitchen/MyKitchenPage'
 import { OnboardingPage } from '../features/profile/OnboardingPage'
 
 export const router = createBrowserRouter(

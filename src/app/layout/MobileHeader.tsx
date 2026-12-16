@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useProfile } from '../../features/profile/ProfileContext'
+import { ThemeToggle } from '../../shared/ui/ThemeToggle'
 
 /** Screen header on mobile (on desktop the top bar replaces it) */
 export function MobileHeader({ children }: { children?: ReactNode }) {
@@ -8,9 +9,12 @@ export function MobileHeader({ children }: { children?: ReactNode }) {
   return (
     <div className="mhead">
       {children ?? <span />}
-      <Link className="av" to="/welcome" aria-label="Tu perfil">
-        {name[0]}
-      </Link>
+      <div className="mhead-actions">
+        <ThemeToggle className="mthemebtn" />
+        <Link className="av" to="/welcome" aria-label="Tu perfil">
+          {name[0]}
+        </Link>
+      </div>
     </div>
   )
 }

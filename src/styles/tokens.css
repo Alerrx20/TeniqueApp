@@ -1,33 +1,95 @@
 /*
- * Tenique design tokens (taken from the mockups).
- * Sober and editorial: white or near black, warm greys,
- * a single brand colour (mojo red) for actions; amber only for allergens.
+ * Tenique design tokens: premium redesign, dark and light.
+ * Dark: warm charcoal background, elevated surfaces, hairline borders.
+ * Light: warm off-white background, white cards, soft warm shadows.
+ * One warm coral-orange accent for key actions and active states;
+ * amber only for allergens.
  * Type: Inter Tight for headings + Inter for UI.
+ *
+ * The theme follows the device unless the user picks one
+ * (html[data-theme], see shared/hooks/useTheme.ts).
  */
-:root {
+html {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #121212);
-  --bg2: light-dark(#f5f4f1, #1b1a19);
-  --bg3: light-dark(#eeece8, #252321);
-  --ink: light-dark(#191817, #f3f1ee);
-  --ink2: light-dark(#67625c, #aba59f);
-  --ink3: light-dark(#9b958e, #77716b);
-  --line: light-dark(#e9e6e1, #2b2927);
-  --brand: light-dark(#c8402a, #ff7b5f);
-  --onbrand: light-dark(#ffffff, #1b0c07);
-  --brandsoft: light-dark(#fbece8, #36201a);
+}
+html[data-theme='light'] {
+  color-scheme: light;
+}
+html[data-theme='dark'],
+.dark-scope {
+  color-scheme: dark;
+}
+
+/*
+ * Tokens are declared on :root and again on always-dark scopes (cooking mode),
+ * so light-dark() resolves with that element's own color-scheme.
+ */
+:root,
+.dark-scope {
+  /* Surfaces */
+  --bg: light-dark(#f7f5f2, #0f0f0f); /* page */
+  --bg-raised: light-dark(#fbfaf8, #121212); /* sidebar, bars */
+  --bg2: light-dark(#ffffff, #181818); /* cards, inputs */
+  --bg3: light-dark(#f1eeea, #1e1e1e); /* hover, chips, tracks */
+  --bg4: light-dark(#e8e4df, #262626); /* pressed */
+  --seg-on: light-dark(#ffffff, #2a2a2a); /* selected segment */
+  --sk: light-dark(#ebe6e0, #1f1f1f); /* skeleton blocks */
+
+  /* Text */
+  --ink: light-dark(#171513, #f5f3f0);
+  --ink2: light-dark(#5f5952, #a8a39d);
+  --ink3: light-dark(#928b83, #6f6a65);
+
+  /* Borders */
+  --line: light-dark(rgb(40 28 16 / 0.09), rgb(255 255 255 / 0.08));
+  --line-soft: light-dark(rgb(40 28 16 / 0.06), rgb(255 255 255 / 0.05));
+  --line-strong: light-dark(rgb(40 28 16 / 0.16), rgb(255 255 255 / 0.14));
+
+  /* Accent: coral-orange (slightly deeper in light mode for contrast) */
+  --brand: light-dark(#de4524, #f95738);
+  --brand-hi: light-dark(#f2552f, #ff6b4a); /* hover, gradients, accent text on dark */
+  --brand-ink: light-dark(#c63d1f, #ff6b4a); /* accent text */
+  --onbrand: #ffffff;
+  --brandsoft: light-dark(rgb(249 87 56 / 0.1), rgb(249 87 56 / 0.14));
+  --brandline: light-dark(rgb(222 69 36 / 0.35), rgb(255 107 74 / 0.4));
+
   --ok: light-dark(#2e7a4c, #72c691);
-  --warnbg: light-dark(#fff3dc, #33270f);
+  --warnbg: light-dark(#fff3dc, #2b2210);
   --warnink: light-dark(#7d4e00, #f2c46d);
-  --bar: light-dark(rgba(255, 255, 255, 0.86), rgba(22, 21, 20, 0.86));
-  /* Warm brand glow (behind the content, the active tab and the chef) */
-  --glow: light-dark(rgb(200 64 42 / 0.07), rgb(255 110 70 / 0.13));
-  --glow-strong: light-dark(rgb(200 64 42 / 0.12), rgb(255 110 70 / 0.26));
+  --star: light-dark(#e39a00, #ffc24a);
+
+  /* Translucent bars (tab bar, top bar, sticky footers) */
+  --bar: light-dark(rgb(251 250 248 / 0.86), rgb(18 18 18 / 0.82));
+  --bar-solid: light-dark(#ffffff, #161616);
+
+  /* Warm ambient glow (behind content, active tab and the chef) */
+  --glow: light-dark(rgb(249 87 56 / 0.07), rgb(249 87 56 / 0.1));
+  --glow-strong: light-dark(rgb(249 87 56 / 0.14), rgb(255 107 74 / 0.22));
+
+  /* Radii */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-sm: light-dark(0 1px 2px rgb(60 40 20 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3));
+  --shadow-card: light-dark(0 1px 2px rgb(60 40 20 / 0.05), 0 0 0 transparent);
+  --shadow-md: light-dark(0 8px 24px -12px rgb(60 40 20 / 0.18), 0 8px 24px -10px rgb(0 0 0 / 0.6));
+  --shadow-lg: light-dark(0 18px 40px -18px rgb(60 40 20 / 0.28), 0 18px 40px -16px rgb(0 0 0 / 0.75));
+  --shadow-brand: 0 8px 22px -10px rgb(249 87 56 / 0.7);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 0.15s;
+  --t-med: 0.25s;
 
   --head: 'Inter Tight Variable', 'Inter Variable', system-ui, sans-serif;
   --body: 'Inter Variable', system-ui, sans-serif;
 
   /* Heights of the fixed bars on mobile */
-  --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+  --tabbar-h: calc(62px + env(safe-area-inset-bottom));
   --safe-top: env(safe-area-inset-top);
 }

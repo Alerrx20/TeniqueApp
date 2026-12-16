@@ -1,8 +1,12 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useProfile } from '../../features/profile/ProfileContext'
 import { useShoppingList } from '../../features/shopping-list/useShoppingList'
 import { Icon, type IconName } from '../../shared/ui/Icon'
+import { ThemeToggle } from '../../shared/ui/ThemeToggle'
+import { Delayed } from '../../shared/ui/Skeleton'
+import { RouteSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
+import { prefetchPages } from '../lazyPages'
 
 const SECTIONS: { to: string; icon: IconName; label: string; sideLabel?: string }[] = [
   { to: '/', icon: 'home', label: 'Para ti' },
@@ -32,6 +36,8 @@ export function AppShell() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+
+  useEffect(prefetchPages, [])
 
   const badge = (to: string) =>
     to === '/chef' ? (
@@ -90,6 +96,7 @@ export function AppShell() {
             />
           </label>
           <div className="actions">
+            <ThemeToggle />
             <Link className="iconbtn" to="/search" aria-label="Filtros">
               <Icon name="sliders" />
             </Link>
@@ -100,7 +107,20 @@ export function AppShell() {
           </div>
         </header>
         <main>
-          <Outlet />
+          {/*
+           * First load of a screen: its skeleton, only if it takes over 300 ms.
+           * Later navigations run in a transition, so React keeps the current
+           * screen until the next one is ready instead of flashing a skeleton.
+           */}
+          <Suspense
+            fallback={
+              <Delayed>
+                <RouteSkeleton pathname={pathname} />
+              </Delayed>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
