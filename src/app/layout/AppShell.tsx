@@ -4,6 +4,7 @@ import { useProfile } from '../../features/profile/ProfileContext'
 import { useShoppingList } from '../../features/shopping-list/useShoppingList'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 import { ThemeToggle } from '../../shared/ui/ThemeToggle'
+import { Avatar } from '../../shared/ui/Avatar'
 import { Delayed } from '../../shared/ui/Skeleton'
 import { RouteSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
 import { prefetchPages } from '../lazyPages'
@@ -29,7 +30,7 @@ export function AppShell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { name, householdServings } = useProfile()
+  const { displayName, avatarUrl, householdServings, signedIn } = useProfile()
   const { pending } = useShoppingList()
   const active = activeSection(pathname)
 
@@ -68,11 +69,11 @@ export function AppShell() {
           Tenique
         </Link>
         <nav aria-label="Secciones">{links('nav', true)}</nav>
-        <Link className="me" to="/welcome">
-          <span className="av">{name[0]}</span>
+        <Link className="me" to="/profile">
+          <Avatar name={displayName} src={avatarUrl} />
           <div>
-            <b>{name}</b>
-            <span>Tu perfil</span>
+            <b>{displayName}</b>
+            <span>{signedIn ? 'Tu perfil' : 'Entra o crea tu cuenta'}</span>
           </div>
           <Icon name="settings" />
         </Link>
@@ -100,7 +101,7 @@ export function AppShell() {
             <Link className="iconbtn" to="/search" aria-label="Filtros">
               <Icon name="sliders" />
             </Link>
-            <Link className="pill" to="/welcome">
+            <Link className="pill" to="/profile">
               <Icon name="users" />
               {householdServings} raciones
             </Link>

@@ -59,8 +59,43 @@ Las imágenes están en `public/chef/`, una por estado (lienzo 1024×1024, fondo
 
 Para cambiar una, genera la imagen con el mismo encuadre sobre el fondo teal liso, quítale el fondo y guárdala como `public/chef/<state>.webp`.
 
+## Backend: Supabase + Cloudflare R2
+
+- **Supabase** (plan Free): base de datos Postgres, cuentas (email y contraseña, Google, recuperar contraseña) y perfil.
+- **Cloudflare R2**: fotos (perfil y, más adelante, recetas). La app pide una URL firmada a la Edge Function `r2-upload-url` y sube la foto directamente a R2; las claves de R2 nunca llegan al navegador.
+- Sin claves en `.env.local` la app funciona en **modo invitado**: todo se guarda en el dispositivo.
+- Al entrar por primera vez en un dispositivo, sus favoritos (y, en una cuenta nueva, sus preferencias) se suben a la cuenta.
+- Las alergias son datos de salud (RGPD art. 9): van en `user_health`, solo visibles para su dueño, y solo se suben si el usuario lo acepta en su perfil.
+
+```
+supabase/
+  migrations/           esquema (profiles, user_health, favorites, media) con RLS
+  functions/
+    r2-upload-url/      firma subidas a R2 para usuarios con sesión
+  config.toml
+src/
+  shared/lib/supabase.ts       cliente (null si no hay claves)
+  shared/media/uploadImage.ts  comprime a WebP y sube a R2
+  features/auth/               sesión, entrar, registro, recuperar y nueva contraseña
+  features/profile/            ProfileContext (sincroniza con Supabase) y ProfilePage
+```
+
+### Configurar
+
+1. Copia `.env.example` a `.env.local` y pon la URL y la clave publicable de Supabase.
+2. Aplica el esquema y despliega la función:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <id-del-proyecto>
+   npx supabase db push
+   npx supabase functions deploy r2-upload-url
+   ```
+3. Secretos de la función (Supabase > Edge Functions > Secrets): los de `supabase/functions/.env.example`.
+4. En Supabase > Authentication > URL Configuration: _Site URL_ con la URL de la app y, en _Redirect URLs_, `http://localhost:5173/**` y la URL de producción con `/**`.
+
 ## Pendiente
 
-- Backend (recetas, usuarios) y la IA real del chef; ahora los datos son los de los mockups.
+- Recetas, lista de la compra y colecciones en la nube, y la IA real del chef; ahora las recetas son las de los mockups.
+- RGPD: borrar la cuenta (con sus fotos de R2) y exportar los datos.
 - Fotos reales de las recetas (ahora son degradados provisionales).
 - Editor de recetas, comparador de precios y moderación.

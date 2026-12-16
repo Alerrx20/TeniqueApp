@@ -44,7 +44,8 @@ export function HomePage() {
     <div className="inner fade">
       <MobileHeader>
         <span className="greet">
-          {greeting()}, {name}
+          {greeting()}
+          {name && `, ${name}`}
         </span>
       </MobileHeader>
       <h1 className="lt">Para ti</h1>
@@ -57,7 +58,7 @@ export function HomePage() {
             <span className="pchip-long"> raciones</span>
           </span>
         </div>
-        <Link className="pchip edit" to="/welcome" aria-label="Editar perfil">
+        <Link className="pchip edit" to="/profile" aria-label="Editar perfil">
           <Icon name="edit" small />
           <span className="edit-label">Editar</span>
         </Link>

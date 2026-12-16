@@ -151,7 +151,7 @@ export function ChefPage() {
   if (messages.length === 0) {
     return (
       <div className="chefhome fade">
-        <p className="hello">Hola {name}</p>
+        <p className="hello">Hola{name && ` ${name}`}</p>
         <h1 className="lt">Chef IA</h1>
         <p className="sub">¿Qué cocinamos hoy?</p>
         <div className="glow">

@@ -6,7 +6,7 @@ import { RobotChef } from '../../shared/mascot/RobotChef'
 
 /** Onboarding, step 1: allergies */
 export function OnboardingPage() {
-  const { allergies, toggleAllergy } = useProfile()
+  const { allergies, toggleAllergy, signedIn, healthConsent } = useProfile()
   const navigate = useNavigate()
 
   return (
@@ -46,7 +46,9 @@ export function OnboardingPage() {
         </Link>
         <p className="fine">
           <Icon name="lock" small />
-          Datos de salud guardados solo en este dispositivo, para filtrar recetas
+          {signedIn && healthConsent
+            ? 'Datos de salud guardados en tu cuenta, solo visibles para ti, para filtrar recetas'
+            : 'Datos de salud guardados solo en este dispositivo, para filtrar recetas'}
         </p>
       </footer>
     </div>

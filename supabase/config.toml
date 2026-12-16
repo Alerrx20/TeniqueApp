@@ -1,0 +1,9 @@
+# Minimal config for the Supabase CLI (`supabase link`, `supabase db push`, `supabase functions deploy`)
+project_id = "tenique"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**", "http://localhost:4173/**"]
+
+[functions.r2-upload-url]
+verify_jwt = true
