@@ -10,3 +10,6 @@ verify_jwt = true
 
 [functions.chef-chat]
 verify_jwt = true
+
+[functions.recipe-photo]
+verify_jwt = true

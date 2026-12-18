@@ -19,6 +19,7 @@ import {
   type Unit,
 } from '../domain/recipe'
 import { UploadFailure, uploadImage } from '../../../shared/media/uploadImage'
+import { PhotoFailure, generatePhoto } from '../data/generatePhoto'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
 import { Icon } from '../../../shared/ui/Icon'
 import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
@@ -89,6 +90,8 @@ function initialState(r?: Recipe) {
     diets: r?.diets ?? [],
     allergens: r?.allergens ?? [],
     photo: r?.photo,
+    /** The cover was made with AI (shown as a label on the recipe) */
+    aiGenerated: r?.aiGenerated ?? false,
     ingredients: r?.ingredients.length
       ? r.ingredients.map((i) => ({
           quantity: String(i.quantity).replace('.', ','),
@@ -149,7 +152,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
   const navigate = useNavigate()
   const { save, remove } = useRecipes()
   const [form, setForm] = useState<FormState>(() => initialState(recipe))
-  const [busy, setBusy] = useState<'save' | 'photo' | 'delete' | null>(null)
+  const [busy, setBusy] = useState<'save' | 'photo' | 'ai' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -172,12 +175,34 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
     setBusy('photo')
     setError(null)
     try {
-      set('photo', await uploadImage(file, 'recipe'))
+      const url = await uploadImage(file, 'recipe')
+      setForm((f) => ({ ...f, photo: url, aiGenerated: false }))
     } catch (err) {
       setError(err instanceof UploadFailure ? err.message : 'No se ha podido subir la foto.')
     } finally {
       setBusy(null)
       if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  const aiPhoto = async () => {
+    if (form.title.trim().length < 3) {
+      setError('Ponle un título a la receta antes de crear la foto.')
+      return
+    }
+    setBusy('ai')
+    setError(null)
+    try {
+      const url = await generatePhoto({
+        title: form.title,
+        description: form.description,
+        ingredients: form.ingredients.map((i) => i.name.trim()).filter(Boolean),
+      })
+      setForm((f) => ({ ...f, photo: url, aiGenerated: true }))
+    } catch (err) {
+      setError(err instanceof PhotoFailure ? err.message : 'No se ha podido crear la foto.')
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -219,7 +244,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
       pricePerServing: price === null ? null : Math.round(price * 100) / 100,
       diets: form.diets,
       allergens: form.allergens,
-      aiGenerated: recipe?.aiGenerated ?? false,
+      aiGenerated: form.aiGenerated,
       tone: recipe?.tone ?? toneFor(title),
       photo: form.photo,
       status,
@@ -279,18 +304,30 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
 
       <section className="pf-card ed-photo">
         <PhotoPlaceholder tone={tone} src={form.photo} />
+        {form.aiGenerated && form.photo && (
+          <small className="ed-tip">Foto creada con IA: en la receta se verá la etiqueta «Foto generada con IA».</small>
+        )}
         <div className="ed-photo-actions">
           <button
             type="button"
             className="btn sm sec"
-            disabled={busy === 'photo'}
+            disabled={busy !== null}
             onClick={() => fileInput.current?.click()}
           >
             <Icon name="camera" small />
             {busy === 'photo' ? 'Subiendo…' : form.photo ? 'Cambiar foto' : 'Añadir foto'}
           </button>
+          <button type="button" className="btn sm sec" disabled={busy !== null} onClick={() => void aiPhoto()}>
+            <Icon name="spark" small />
+            {busy === 'ai' ? 'Creando foto… (unos segundos)' : 'Crear foto con IA'}
+          </button>
           {form.photo && (
-            <button type="button" className="btn sm sec" onClick={() => set('photo', undefined)}>
+            <button
+              type="button"
+              className="btn sm sec"
+              disabled={busy !== null}
+              onClick={() => setForm((f) => ({ ...f, photo: undefined, aiGenerated: false }))}
+            >
               Quitar
             </button>
           )}

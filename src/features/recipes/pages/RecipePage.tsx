@@ -5,14 +5,21 @@ import { DIFFICULTY_LABELS, allergenList, conflictingAllergens } from '../domain
 import { approxPrice, euros, formatQuantity, ratingLabel } from '../domain/format'
 import { useProfile } from '../../profile/ProfileContext'
 import { useAuth } from '../../auth/AuthContext'
+import { PhotoFailure, generatePhoto } from '../data/generatePhoto'
 import { AuthorAvatar } from '../ui/RecipeCard'
 import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
 import { Icon } from '../../../shared/ui/Icon'
 
+const ADMIN_EMAILS = (import.meta.env.VITE_ADMIN_EMAILS ?? '')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean)
+
 export function RecipePage() {
   const { id } = useParams()
-  const { recipeById, loading } = useRecipes()
+  const { recipeById, loading, refresh } = useRecipes()
+  const [photoState, setPhotoState] = useState<{ busy: boolean; error?: string }>({ busy: false })
   const r = recipeById(id)
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -24,6 +31,20 @@ export function RecipePage() {
   if (!r) return <Navigate to="/search" replace />
 
   const isMine = Boolean(user && r.authorId === user.id)
+  const isAdmin = Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()))
+  /** Own recipes, and catalogue recipes for admins, can get a photo made with AI */
+  const canMakePhoto = r.authorId ? isMine : isAdmin
+
+  const makePhoto = async () => {
+    setPhotoState({ busy: true })
+    try {
+      await generatePhoto({ recipeId: r.id })
+      await refresh()
+      setPhotoState({ busy: false })
+    } catch (err) {
+      setPhotoState({ busy: false, error: err instanceof PhotoFailure ? err.message : 'No se ha podido crear la foto.' })
+    }
+  }
 
   const factor = servings / r.servings
   const clash = conflictingAllergens(r, allergies)
@@ -89,6 +110,20 @@ export function RecipePage() {
         </div>
       )}
       {r.description && <p className="rdesc">{r.description}</p>}
+      {canMakePhoto && (
+        <div className="photo-ai">
+          <button className="btn sm sec" disabled={photoState.busy} onClick={() => void makePhoto()}>
+            <Icon name="spark" small />
+            {photoState.busy ? 'Creando foto… (unos segundos)' : r.photo ? 'Rehacer foto con IA' : 'Crear foto con IA'}
+          </button>
+          {photoState.error && (
+            <p className="form-error" role="alert">
+              <Icon name="alert" small />
+              {photoState.error}
+            </p>
+          )}
+        </div>
+      )}
       <div className="author">
         {r.official || !r.author ? (
           <span className="av lg ic">
