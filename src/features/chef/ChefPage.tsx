@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { RECIPES, recipeById } from '../recipes/data/sample-recipes'
+import { useRecipes } from '../recipes/RecipesContext'
 import { allergenList, conflictingAllergens, type Allergen, type Recipe } from '../recipes/domain/recipe'
 import { RecipeRow } from '../recipes/ui/RecipeCard'
 import { useProfile } from '../profile/ProfileContext'
@@ -26,9 +26,9 @@ const SUGGESTIONS = ['¿Qué hay en mi nevera?', 'Recetas rápidas', 'Cocina can
  * Offline answer for guests (the AI needs an account):
  * looks for catalogue recipes compatible with the profile.
  */
-function localAnswer(question: string, allergies: Allergen[]): Message {
+function localAnswer(question: string, allergies: Allergen[], catalogue: Recipe[]): Message {
   const q = question.toLowerCase()
-  const compatible = RECIPES.filter((r) => !conflictingAllergens(r, allergies).length)
+  const compatible = catalogue.filter((r) => !conflictingAllergens(r, allergies).length)
   const matching = compatible.filter(
     (r) =>
       r.ingredients.some((i) => q.includes(i.name.split(' ')[0])) ||
@@ -47,8 +47,8 @@ function localAnswer(question: string, allergies: Allergen[]): Message {
 }
 
 /** Catalogue recipes the chef suggested, dropping any that clash with the profile's allergies */
-const safeRecipes = (ids: string[], allergies: Allergen[]) =>
-  ids.map((id) => recipeById(id)).filter((r): r is Recipe => Boolean(r) && !conflictingAllergens(r!, allergies).length)
+const safeRecipes = (ids: string[], allergies: Allergen[], catalogue: Recipe[]) =>
+  ids.map((id) => catalogue.find((r) => r.id === id)).filter((r): r is Recipe => Boolean(r) && !conflictingAllergens(r!, allergies).length)
 
 /** Opening question when the chef is opened from a recipe ("Adaptar con el chef") */
 const adaptQuestion = (recipe: Recipe) => `Adapta “${recipe.title}” a mi perfil`
@@ -74,6 +74,7 @@ export function ChefPage() {
   const userId = user?.id ?? null
   /** Answers come from Gemini (signed in) or from the local catalogue (guest) */
   const aiEnabled = isBackendEnabled && Boolean(userId)
+  const { published, recipeById } = useRecipes()
   const contextRecipe = recipeById(params.get('recipe') ?? undefined)
   const [chefState, setChefState] = useState<ChefState>('wave')
   const [messages, setMessages] = useState<Message[]>([])
@@ -119,7 +120,7 @@ export function ChefPage() {
 
     if (!aiEnabled) {
       setRemaining((n) => n - 1)
-      timers.current.push(window.setTimeout(() => reply(localAnswer(question, allergies)), 1200))
+      timers.current.push(window.setTimeout(() => reply(localAnswer(question, allergies, published)), 1200))
       return
     }
 
@@ -128,10 +129,11 @@ export function ChefPage() {
       allergies,
       diets,
       recipe: recipe ?? contextRecipe,
+      catalogue: published,
     })
       .then((answer) => {
         setRemaining(answer.remaining)
-        reply({ from: 'chef', text: answer.reply, recipes: safeRecipes(answer.recipeIds, allergies) })
+        reply({ from: 'chef', text: answer.reply, recipes: safeRecipes(answer.recipeIds, allergies, published) })
       })
       .catch((err: unknown) => {
         if (err instanceof ChefFailure && err.remaining !== undefined) setRemaining(err.remaining)

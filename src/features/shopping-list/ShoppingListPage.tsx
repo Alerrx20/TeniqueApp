@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { recipeById } from '../recipes/data/sample-recipes'
+import { useRecipes } from '../recipes/RecipesContext'
 import { euros } from '../recipes/domain/format'
 import { RecipeRow } from '../recipes/ui/RecipeCard'
 import { Icon } from '../../shared/ui/Icon'
@@ -17,6 +17,9 @@ const AISLE_ICONS: Record<string, string> = {
 export function ShoppingListPage() {
   const { items, aisles, total, pending, isBought, isAtHome, toggleBought, toggleAtHome, addItem } = useShoppingList()
   const [newItem, setNewItem] = useState('')
+  const { recipeById } = useRecipes()
+  /** Sample list: the recipes it was made from */
+  const listRecipes = ['papas', 'ropavieja', 'tortilla'].map((id) => recipeById(id)).filter((r) => r !== undefined)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -32,8 +35,8 @@ export function ShoppingListPage() {
         <aside className="listside">
           <h2 className="sidetitle">Recetas en la lista</h2>
           <div>
-            {['papas', 'ropavieja', 'tortilla'].map((id) => (
-              <RecipeRow key={id} recipe={recipeById(id)!} />
+            {listRecipes.map((r) => (
+              <RecipeRow key={r.id} recipe={r} />
             ))}
           </div>
         </aside>

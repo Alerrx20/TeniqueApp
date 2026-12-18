@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useProfile } from '../../profile/ProfileContext'
 import { ALLERGEN_LABELS, conflictingAllergens, type Recipe } from '../domain/recipe'
-import { decimal, euros } from '../domain/format'
+import { approxPrice, ratingLabel } from '../domain/format'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
 import { Icon } from '../../../shared/ui/Icon'
 
@@ -36,10 +36,11 @@ export function RecipeCard({ recipe: r }: { recipe: Recipe }) {
       </Link>
       <span className="meta">
         <span className="star">
-          <i>★</i> {decimal(r.rating)}
+          <i>★</i> {ratingLabel(r.rating, r.ratingCount)}
         </span>
         <span>{r.minutes} min</span>
-        <span>≈ {euros(r.pricePerServing)}</span>
+        {r.pricePerServing !== null && <span>{approxPrice(r.pricePerServing)}</span>}
+        {r.status === 'draft' && <span className="draft">Borrador</span>}
       </span>
       {clash.length > 0 && (
         <span className="alg">
@@ -60,7 +61,7 @@ export function RecipeRow({ recipe: r }: { recipe: Recipe }) {
         <b>{r.title}</b>
         <span className="meta">
           <span>{r.minutes} min</span>
-          <span>≈ {euros(r.pricePerServing)}/ración</span>
+          {r.pricePerServing !== null && <span>{approxPrice(r.pricePerServing, 1, '/ración')}</span>}
         </span>
       </div>
     </Link>
@@ -79,10 +80,23 @@ export function Author({ recipe: r }: { recipe: Recipe }) {
     )
   return (
     <>
-      <span className="av sm" style={{ background: r.author.color }}>
-        {r.author.name[0]}
-      </span>
+      <AuthorAvatar author={r.author} size="sm" />
       {r.author.name}
     </>
+  )
+}
+
+/** Picture of a community author, or their initial on their colour */
+export function AuthorAvatar({ author, size }: { author: NonNullable<Recipe['author']>; size: 'sm' | 'lg' }) {
+  if (author.avatarUrl)
+    return (
+      <span className={`av ${size}`}>
+        <img src={author.avatarUrl} alt="" />
+      </span>
+    )
+  return (
+    <span className={`av ${size}`} style={{ background: author.color }}>
+      {author.name[0]?.toUpperCase()}
+    </span>
   )
 }

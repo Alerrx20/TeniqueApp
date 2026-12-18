@@ -1,6 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../../shared/lib/supabase'
-import { RECIPES } from '../recipes/data/sample-recipes'
 import type { Allergen, Diet, Recipe } from '../recipes/domain/recipe'
 
 export const DAILY_LIMIT = 10
@@ -28,8 +27,8 @@ export class ChefFailure extends Error {
 }
 
 /** The recipes the chef may suggest, without the parts the prompt does not need */
-const catalogue = () =>
-  RECIPES.map(({ id, title, region, category, minutes, diets, allergens }) => ({
+const catalogue = (recipes: Recipe[]) =>
+  recipes.map(({ id, title, region, category, minutes, diets, allergens }) => ({
     id,
     title,
     region,
@@ -53,6 +52,8 @@ export async function askChef(input: {
   allergies: Allergen[]
   diets: Diet[]
   recipe?: Recipe
+  /** Published recipes the chef may suggest */
+  catalogue: Recipe[]
 }): Promise<ChefAnswer> {
   if (!supabase) throw new ChefFailure('El Chef IA aún no está activado en esta versión.')
 
@@ -60,7 +61,7 @@ export async function askChef(input: {
     body: {
       messages: input.messages,
       profile: { allergies: input.allergies, diets: input.diets },
-      catalogue: catalogue(),
+      catalogue: catalogue(input.catalogue),
       recipe: input.recipe && recipeContext(input.recipe),
     },
   })

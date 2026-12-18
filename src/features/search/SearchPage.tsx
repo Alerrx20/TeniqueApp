@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { RECIPES } from '../recipes/data/sample-recipes'
-import { DIET_LABELS, conflictingAllergens, type Recipe } from '../recipes/domain/recipe'
+import { useRecipes } from '../recipes/RecipesContext'
+import { CATEGORY_LABELS, DIET_LABELS, conflictingAllergens, type Recipe } from '../recipes/domain/recipe'
 import { RecipeCard } from '../recipes/ui/RecipeCard'
 import { useProfile } from '../profile/ProfileContext'
 import { Icon } from '../../shared/ui/Icon'
@@ -12,8 +12,6 @@ const normalize = (s: string) =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-
-const CATEGORY_LABELS = { starters: 'Entrantes', mains: 'Platos principales', desserts: 'Postres' } as const
 
 const matches = (r: Recipe, q: string) =>
   !q ||
@@ -43,7 +41,8 @@ export function SearchPage() {
 
   const q = normalize(text.trim())
   const activeFilter = FILTERS.find(([key]) => key === filter)?.[2]
-  const all = RECIPES.filter((r) => matches(r, q) && (!activeFilter || activeFilter(r)))
+  const { published } = useRecipes()
+  const all = published.filter((r) => matches(r, q) && (!activeFilter || activeFilter(r)))
   const hidden = all.filter((r) => conflictingAllergens(r, allergies).length)
   const results = showHidden ? all : all.filter((r) => !hidden.includes(r))
 

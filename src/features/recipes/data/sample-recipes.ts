@@ -1,7 +1,9 @@
 import type { Ingredient, Recipe, Step, Unit } from '../domain/recipe'
 
 /**
- * Sample recipes (the same ones as in the mockups) until there is a backend.
+ * Sample recipes (the same ones as in the mockups). They now live in Supabase
+ * (supabase/migrations/20261218000100_seed_recipes.sql); this copy is what the app shows
+ * on its very first open, offline, or when there is no backend configured.
  * Photos are placeholder gradients defined by `tone`.
  * Recipe content is in Spanish because it is what the user reads.
  */
@@ -13,7 +15,9 @@ const ingredients = (list: IngredientTuple[]): Ingredient[] =>
   list.map(([quantity, unit, name, note]) => ({ quantity, unit, name, note: note || undefined }))
 const steps = (list: StepTuple[]): Step[] => list.map(([text, ingredients]) => ({ text, ingredients }))
 
-export const RECIPES: Recipe[] = [
+type SampleRecipe = Omit<Recipe, 'status'>
+
+const SAMPLES: SampleRecipe[] = [
   {
     id: 'papas',
     title: 'Papas arrugadas con mojo rojo y verde',
@@ -271,4 +275,4 @@ export const RECIPES: Recipe[] = [
   },
 ]
 
-export const recipeById = (id: string | undefined) => RECIPES.find((r) => r.id === id)
+export const SAMPLE_RECIPES: Recipe[] = SAMPLES.map((r) => ({ ...r, status: 'published' }))

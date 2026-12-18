@@ -1,0 +1,105 @@
+-- Tenique: the 9 example recipes, moved from src/features/recipes/data/sample-recipes.ts
+-- Generated from that file; ids are kept so existing links and favorites still work.
+
+insert into public.recipes (
+  id, official, author_name, author_color, title, region, category, minutes, difficulty, servings,
+  price_per_serving, diets, allergens, ai_generated, tone, status, source, rating, rating_count
+) values
+  ('papas', true, null, null, 'Papas arrugadas con mojo rojo y verde', 'Canarias', 'starters', 40, 'easy', 4, 0.85, '{vegan,gluten-free}'::public.diet[], '{}'::public.allergen[], true, '{#2E241D,#B48A57,#8C2B1B,#56702F}', 'published', 'tenique', 4.8, 126),
+  ('ropavieja', true, null, null, 'Ropa vieja canaria', 'Canarias', 'mains', 60, 'medium', 4, 2.10, '{lactose-free}'::public.diet[], '{sulphites}'::public.allergen[], true, '{#3A2A1E,#B6782F,#D7B25E,#7E2E18}', 'published', 'tenique', 4.7, 88),
+  ('conejo', true, null, null, 'Conejo en salmorejo', 'Canarias', 'mains', 90, 'medium', 4, 2.60, '{gluten-free,lactose-free}'::public.diet[], '{sulphites}'::public.allergen[], true, '{#2B1F18,#94391D,#C2672E,#4F6A2C}', 'published', 'tenique', 4.6, 54),
+  ('tortilla', false, 'Marta G.', '#8A5A44', 'Tortilla de patatas con cebolla', 'Toda España', 'mains', 35, 'medium', 4, 0.95, '{vegetarian,gluten-free}'::public.diet[], '{egg}'::public.allergen[], false, '{#3C3128,#E2B34D,#C98F2E,#F0D58A}', 'published', 'original', 4.9, 212),
+  ('gazpacho', true, null, null, 'Gazpacho andaluz', 'Andalucía', 'starters', 15, 'easy', 4, 0.70, '{vegan}'::public.diet[], '{gluten}'::public.allergen[], true, '{#E8E1D6,#C2341F,#E06A3E,#6F8A3A}', 'published', 'tenique', 4.5, 97),
+  ('lentejas', false, 'Javi R.', '#4F6B7A', 'Lentejas estofadas con verduras', 'Toda España', 'mains', 50, 'easy', 4, 0.80, '{vegan,gluten-free}'::public.diet[], '{celery}'::public.allergen[], false, '{#2A221C,#6B4429,#A9612A,#D7913B}', 'published', 'original', 4.4, 73),
+  ('gofio', true, null, null, 'Escaldado de gofio', 'Canarias', 'starters', 20, 'easy', 4, 0.60, '{lactose-free}'::public.diet[], '{gluten}'::public.allergen[], true, '{#D9CCB6,#B4864C,#8E6233,#5F7A35}', 'published', 'tenique', 4.3, 31),
+  ('bienmesabe', true, null, null, 'Bienmesabe canario', 'Canarias', 'desserts', 45, 'medium', 6, 1.90, '{vegetarian,gluten-free}'::public.diet[], '{tree-nuts,egg}'::public.allergen[], true, '{#EDE4D4,#D3A15A,#B67535,#F4E6C8}', 'published', 'tenique', 4.8, 45);
+
+insert into public.recipe_ingredients (recipe_id, position, quantity, unit, name, note) values
+  ('papas', 0, 1, 'kg', 'papas pequeñas', null),
+  ('papas', 1, 150, 'g', 'sal gorda', null),
+  ('papas', 2, 3, 'unit', 'pimientas palmeras', 'para el mojo rojo'),
+  ('papas', 3, 1, 'unit', 'cabeza de ajo', null),
+  ('papas', 4, 1, 'bunch', 'cilantro', 'para el mojo verde'),
+  ('papas', 5, 1, 'tsp', 'comino', null),
+  ('papas', 6, 150, 'ml', 'aceite de oliva virgen extra', null),
+  ('papas', 7, 40, 'ml', 'vinagre de vino', null),
+  ('ropavieja', 0, 400, 'g', 'garbanzos cocidos', null),
+  ('ropavieja', 1, 300, 'g', 'carne de ternera cocida', 'desmigada'),
+  ('ropavieja', 2, 200, 'g', 'pechuga de pollo cocida', null),
+  ('ropavieja', 3, 2, 'unit', 'papas medianas', null),
+  ('ropavieja', 4, 1, 'unit', 'cebolla', null),
+  ('ropavieja', 5, 1, 'unit', 'pimiento rojo', null),
+  ('ropavieja', 6, 2, 'unit', 'tomates maduros', null),
+  ('ropavieja', 7, 100, 'ml', 'vino blanco', null),
+  ('ropavieja', 8, 1, 'tsp', 'pimentón', null),
+  ('ropavieja', 9, 60, 'ml', 'aceite de oliva', null),
+  ('conejo', 0, 1, 'unit', 'conejo troceado', null),
+  ('conejo', 1, 1, 'unit', 'cabeza de ajo', null),
+  ('conejo', 2, 2, 'unit', 'pimientas palmeras', null),
+  ('conejo', 3, 200, 'ml', 'vino blanco', null),
+  ('conejo', 4, 50, 'ml', 'vinagre', null),
+  ('conejo', 5, 1, 'tsp', 'tomillo', null),
+  ('conejo', 6, 80, 'ml', 'aceite de oliva', null),
+  ('tortilla', 0, 6, 'unit', 'huevos', null),
+  ('tortilla', 1, 600, 'g', 'patatas', null),
+  ('tortilla', 2, 1, 'unit', 'cebolla', null),
+  ('tortilla', 3, 200, 'ml', 'aceite de oliva', null),
+  ('tortilla', 4, 1, 'pinch', 'sal', null),
+  ('gazpacho', 0, 1, 'kg', 'tomates maduros', null),
+  ('gazpacho', 1, 1, 'unit', 'pimiento verde', null),
+  ('gazpacho', 2, 0.5, 'unit', 'pepino', null),
+  ('gazpacho', 3, 1, 'unit', 'diente de ajo', null),
+  ('gazpacho', 4, 50, 'g', 'pan del día anterior', null),
+  ('gazpacho', 5, 80, 'ml', 'aceite de oliva', null),
+  ('gazpacho', 6, 30, 'ml', 'vinagre de Jerez', null),
+  ('lentejas', 0, 300, 'g', 'lentejas pardinas', null),
+  ('lentejas', 1, 1, 'unit', 'zanahoria', null),
+  ('lentejas', 2, 1, 'unit', 'rama de apio', null),
+  ('lentejas', 3, 1, 'unit', 'cebolla', null),
+  ('lentejas', 4, 1, 'tsp', 'pimentón', null),
+  ('lentejas', 5, 1, 'unit', 'hoja de laurel', null),
+  ('gofio', 0, 200, 'g', 'gofio de trigo', null),
+  ('gofio', 1, 750, 'ml', 'caldo de pescado', null),
+  ('gofio', 2, 1, 'unit', 'cebolla roja', null),
+  ('bienmesabe', 0, 250, 'g', 'almendra molida', null),
+  ('bienmesabe', 1, 250, 'g', 'azúcar', null),
+  ('bienmesabe', 2, 4, 'unit', 'yemas de huevo', null),
+  ('bienmesabe', 3, 1, 'unit', 'limón', 'solo la piel'),
+  ('bienmesabe', 4, 1, 'unit', 'rama de canela', null);
+
+insert into public.recipe_steps (recipe_id, position, body, ingredient_positions) values
+  ('papas', 0, 'Lava las papas sin pelarlas y ponlas en una olla con agua justa para cubrirlas y la sal gorda.', '{0,1}'),
+  ('papas', 1, 'Cuécelas 20 minutos a fuego medio. Escurre casi toda el agua y déjalas a fuego bajo, moviendo la olla, hasta que la piel se arrugue y quede blanca.', '{0}'),
+  ('papas', 2, 'Para el mojo rojo, tritura las pimientas remojadas con medio ajo, el comino, el aceite y el vinagre.', '{2,3,5,6,7}'),
+  ('papas', 3, 'Para el mojo verde, tritura el cilantro con el resto del ajo, aceite y un chorrito de vinagre.', '{3,4,6,7}'),
+  ('papas', 4, 'Sirve las papas enteras con los dos mojos aparte.', '{}'),
+  ('ropavieja', 0, 'Fríe las papas en dados y resérvalas.', '{3,9}'),
+  ('ropavieja', 1, 'Sofríe la cebolla y el pimiento picados; añade el tomate rallado y el pimentón.', '{4,5,6,8}'),
+  ('ropavieja', 2, 'Incorpora la carne y el pollo desmigados y el vino. Deja reducir 5 minutos.', '{1,2,7}'),
+  ('ropavieja', 3, 'Añade los garbanzos y las papas, mezcla con cuidado y sirve caliente.', '{0,3}'),
+  ('conejo', 0, 'Machaca el ajo, la pimienta, el tomillo, el vinagre y el vino para el adobo.', '{1,2,3,4,5}'),
+  ('conejo', 1, 'Deja el conejo en el adobo al menos 4 horas.', '{0}'),
+  ('conejo', 2, 'Fríe el conejo, añade el adobo y guisa 30 minutos a fuego lento.', '{0,6}'),
+  ('tortilla', 0, 'Pela y corta las patatas y la cebolla en láminas finas.', '{1,2}'),
+  ('tortilla', 1, 'Póchalas en el aceite a fuego medio 20 minutos, sin que se doren.', '{1,2,3}'),
+  ('tortilla', 2, 'Bate los huevos con sal, mezcla con las patatas escurridas y deja reposar 5 minutos.', '{0,4}'),
+  ('tortilla', 3, 'Cuaja la tortilla por un lado, dale la vuelta con un plato y cuaja el otro.', '{}'),
+  ('gazpacho', 0, 'Trocea las verduras y remoja el pan.', '{0,1,2,3,4}'),
+  ('gazpacho', 1, 'Tritura todo con el aceite, el vinagre y sal hasta que quede fino.', '{5,6}'),
+  ('gazpacho', 2, 'Enfría al menos 1 hora y sirve muy frío.', '{}'),
+  ('lentejas', 0, 'Sofríe la verdura picada.', '{1,2,3}'),
+  ('lentejas', 1, 'Añade el pimentón, las lentejas, el laurel y agua.', '{0,4,5}'),
+  ('lentejas', 2, 'Cuece 35 minutos a fuego lento.', '{}'),
+  ('gofio', 0, 'Calienta el caldo sin que llegue a hervir.', '{1}'),
+  ('gofio', 1, 'Añade el gofio poco a poco, removiendo hasta formar una pasta.', '{0}'),
+  ('gofio', 2, 'Sirve con cebolla roja en tiras.', '{2}'),
+  ('bienmesabe', 0, 'Haz un almíbar con el azúcar, agua, la canela y la piel de limón.', '{1,3,4}'),
+  ('bienmesabe', 1, 'Añade la almendra y cuece 10 minutos.', '{0}'),
+  ('bienmesabe', 2, 'Retira del fuego, incorpora las yemas y vuelve a calentar sin que hierva.', '{2}');
+
+-- favorites.recipe_id now points at real recipes (it was free text until now)
+delete from public.favorites f where not exists (select 1 from public.recipes r where r.id = f.recipe_id);
+
+alter table public.favorites
+  add constraint favorites_recipe_fk foreign key (recipe_id) references public.recipes (id) on delete cascade;
+

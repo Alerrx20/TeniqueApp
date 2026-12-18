@@ -55,6 +55,18 @@ export const DIET_LABELS: Record<Diet, string> = {
 
 export type Category = 'starters' | 'mains' | 'desserts'
 
+export const CATEGORY_LABELS: Record<Category, string> = {
+  starters: 'Entrantes',
+  mains: 'Platos principales',
+  desserts: 'Postres',
+}
+
+/** Units in the order the recipe editor offers them */
+export const UNITS: Unit[] = ['g', 'kg', 'ml', 'l', 'unit', 'tsp', 'bunch', 'pinch']
+
+/** A draft is only visible to its author until it is published */
+export type RecipeStatus = 'draft' | 'published'
+
 export interface Ingredient {
   quantity: number
   unit: Unit
@@ -66,6 +78,8 @@ export interface Step {
   text: string
   /** Indexes of the ingredients used in this step */
   ingredients: number[]
+  /** Photo of the step (optional) */
+  photo?: string
 }
 
 /** Tones of the gradient that stands in for the photo: background, main, secondary, accent */
@@ -74,11 +88,13 @@ export type Tone = [string, string, string, string]
 export interface Recipe {
   id: string
   title: string
+  description?: string
   region: string
   category: Category
   minutes: number
   difficulty: Difficulty
-  pricePerServing: number
+  /** Estimated cost per serving in euros; null when the author did not give one */
+  pricePerServing: number | null
   servings: number
   diets: Diet[]
   allergens: Allergen[]
@@ -86,7 +102,10 @@ export interface Recipe {
   aiGenerated: boolean
   /** Official Tenique catalogue recipe (otherwise it comes from the community) */
   official: boolean
-  author?: { name: string; color: string }
+  author?: { name: string; color: string; avatarUrl?: string | null }
+  /** Account that wrote the recipe (community recipes created in the app) */
+  authorId?: string
+  status: RecipeStatus
   rating: number
   ratingCount: number
   tone: Tone

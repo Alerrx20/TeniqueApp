@@ -1,20 +1,29 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { recipeById } from '../data/sample-recipes'
+import { useRecipes } from '../RecipesContext'
 import { DIFFICULTY_LABELS, allergenList, conflictingAllergens } from '../domain/recipe'
-import { decimal, euros, formatQuantity } from '../domain/format'
+import { approxPrice, euros, formatQuantity, ratingLabel } from '../domain/format'
 import { useProfile } from '../../profile/ProfileContext'
+import { useAuth } from '../../auth/AuthContext'
+import { AuthorAvatar } from '../ui/RecipeCard'
+import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
 import { Icon } from '../../../shared/ui/Icon'
 
 export function RecipePage() {
   const { id } = useParams()
+  const { recipeById, loading } = useRecipes()
   const r = recipeById(id)
+  const { user } = useAuth()
   const navigate = useNavigate()
   const { allergies, householdServings, isFavorite, toggleFavorite } = useProfile()
   const [servings, setServings] = useState(householdServings)
 
+  // A link to a recipe that is not in the cached copy yet (just published, or a draft)
+  if (!r && loading) return <RecipeSkeleton />
   if (!r) return <Navigate to="/search" replace />
+
+  const isMine = Boolean(user && r.authorId === user.id)
 
   const factor = servings / r.servings
   const clash = conflictingAllergens(r, allergies)
@@ -28,6 +37,11 @@ export function RecipePage() {
           <Icon name="left" />
         </button>
         <span className="spacer" />
+        {isMine && (
+          <Link to={`/recipe/${r.id}/edit`} aria-label="Editar receta">
+            <Icon name="edit" />
+          </Link>
+        )}
         <Link to={`/chef?recipe=${r.id}`} aria-label="Adaptar con el chef">
           <Icon name="spark" />
         </Link>
@@ -60,27 +74,35 @@ export function RecipePage() {
       <h1 className="rt">{r.title}</h1>
       <div className="meta">
         <span className="star">
-          <i>★</i> {decimal(r.rating)}
+          <i>★</i> {ratingLabel(r.rating, r.ratingCount)}
         </span>
-        <span>{r.ratingCount} valoraciones</span>
-        <span>{r.region}</span>
+        {r.ratingCount > 0 && <span>{r.ratingCount} valoraciones</span>}
+        {r.region && <span>{r.region}</span>}
       </div>
+      {r.status === 'draft' && (
+        <div className="warn">
+          <Icon name="lock" />
+          <div>
+            <b>Borrador</b>
+            Solo tú puedes verla. Publícala desde el editor cuando esté lista.
+          </div>
+        </div>
+      )}
+      {r.description && <p className="rdesc">{r.description}</p>}
       <div className="author">
         {r.official || !r.author ? (
           <span className="av lg ic">
             <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" />
           </span>
         ) : (
-          <span className="av lg" style={{ background: r.author.color }}>
-            {r.author.name[0]}
-          </span>
+          <AuthorAvatar author={r.author} size="lg" />
         )}
         <div>
           <b>
             {r.official ? 'Tenique' : r.author?.name}
             {r.official && <Icon name="badge" />}
           </b>
-          <span>{r.official ? 'Receta oficial del catálogo' : 'Cocinera de la comunidad'}</span>
+          <span>{r.official ? 'Receta oficial del catálogo' : isMine ? 'Tu receta' : 'De la comunidad'}</span>
         </div>
       </div>
       <div className="stats">
@@ -99,11 +121,13 @@ export function RecipePage() {
           <b>{servings}</b>
           <small>Raciones</small>
         </div>
-        <div>
-          <Icon name="euro" />
-          <b>≈ {euros(r.pricePerServing)}</b>
-          <small>Por ración</small>
-        </div>
+        {r.pricePerServing !== null && (
+          <div>
+            <Icon name="euro" />
+            <b>{approxPrice(r.pricePerServing)}</b>
+            <small>Por ración</small>
+          </div>
+        )}
       </div>
       {clash.length > 0 && (
         <div className="warn">
@@ -136,8 +160,8 @@ export function RecipePage() {
         </div>
       </div>
       <ul className="ings">
-        {r.ingredients.map((i) => (
-          <li key={i.name}>
+        {r.ingredients.map((i, n) => (
+          <li key={n}>
             <span className="q">{formatQuantity(i.quantity, i.unit, factor)}</span>
             <span>
               {i.name}
@@ -146,12 +170,14 @@ export function RecipePage() {
           </li>
         ))}
       </ul>
-      <div className="cost">
-        <span>Coste estimado</span>
-        <span>
-          <b>≈ {euros(r.pricePerServing * servings)}</b> · {euros(r.pricePerServing)}/ración
-        </span>
-      </div>
+      {r.pricePerServing !== null && (
+        <div className="cost">
+          <span>Coste estimado</span>
+          <span>
+            <b>{approxPrice(r.pricePerServing, servings)}</b> · {euros(r.pricePerServing)}/ración
+          </span>
+        </div>
+      )}
     </>
   )
 
@@ -165,10 +191,11 @@ export function RecipePage() {
           <li key={j}>
             <small>Paso {j + 1}</small>
             <p>{s.text}</p>
+            {s.photo && <img className="stepphoto" src={s.photo} alt="" loading="lazy" decoding="async" />}
           </li>
         ))}
       </ol>
-      {r.aiGenerated && (
+      {r.aiGenerated && r.official && (
         <div className="ai">
           <Icon name="spark" small />
           <span>Texto redactado con IA y revisado por el equipo. La foto está generada con IA.</span>

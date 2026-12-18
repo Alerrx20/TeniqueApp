@@ -37,3 +37,10 @@ export function formatQuantity(q: number, unit: Unit, factor: number): string {
   if (unit === 'pinch') return `1 ${UNIT_LABELS.pinch}`
   return unit === 'unit' ? fraction(v) : `${fraction(v)} ${UNIT_LABELS[unit]}`
 }
+
+/** "≈ 0,85 €" or nothing when the author gave no estimate */
+export const approxPrice = (perServing: number | null, servings = 1, suffix = '') =>
+  perServing === null ? '' : `≈ ${euros(perServing * servings)}${suffix}`
+
+/** Average rating, or "Nueva" while nobody has rated it */
+export const ratingLabel = (rating: number, count: number) => (count ? decimal(rating) : 'Nueva')

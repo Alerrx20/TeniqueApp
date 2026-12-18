@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
-import { recipeById } from '../recipes/data/sample-recipes'
+import { useRecipes } from '../recipes/RecipesContext'
+import { RecipeSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
 import { formatQuantity } from '../recipes/domain/format'
 import { useProfile } from '../profile/ProfileContext'
 import { Icon } from '../../shared/ui/Icon'
@@ -90,6 +91,7 @@ export function CookingModePage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const { householdServings } = useProfile()
+  const { recipeById, loading } = useRecipes()
   const r = recipeById(id)
   const [step, setStep] = useState(0)
   const [done, setDone] = useState<Set<number>>(new Set())
@@ -97,6 +99,8 @@ export function CookingModePage() {
   const timersApi = useTimers()
   const navigate = useNavigate()
 
+  // Direct link to a recipe that is not in the cached copy yet: wait for the server
+  if (!r && loading) return <RecipeSkeleton />
   if (!r) return <Navigate to="/search" replace />
 
   const total = r.steps.length

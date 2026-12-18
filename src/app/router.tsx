@@ -1,6 +1,15 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './layout/AppShell'
-import { ChefPage, HomePage, MyKitchenPage, ProfilePage, RecipePage, SearchPage, ShoppingListPage } from './lazyPages'
+import {
+  ChefPage,
+  HomePage,
+  MyKitchenPage,
+  ProfilePage,
+  RecipeEditorPage,
+  RecipePage,
+  SearchPage,
+  ShoppingListPage,
+} from './lazyPages'
 import { CookingModePage } from '../features/cooking/CookingModePage'
 import { OnboardingPage } from '../features/profile/OnboardingPage'
 import { LoginPage } from '../features/auth/LoginPage'
@@ -15,7 +24,9 @@ export const router = createBrowserRouter(
       children: [
         { index: true, element: <HomePage /> },
         { path: 'search', element: <SearchPage /> },
+        { path: 'recipe/new', element: <RecipeEditorPage /> },
         { path: 'recipe/:id', element: <RecipePage /> },
+        { path: 'recipe/:id/edit', element: <RecipeEditorPage /> },
         { path: 'chef', element: <ChefPage /> },
         { path: 'list', element: <ShoppingListPage /> },
         { path: 'my-kitchen', element: <MyKitchenPage /> },

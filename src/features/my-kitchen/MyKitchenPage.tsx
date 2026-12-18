@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { RECIPES, recipeById } from '../recipes/data/sample-recipes'
+import { Link } from 'react-router'
+import { useRecipes } from '../recipes/RecipesContext'
+import { toneFor } from '../recipes/data/recipesRepository'
+import { useAuth } from '../auth/AuthContext'
 import { RecipeCard } from '../recipes/ui/RecipeCard'
 import { useProfile } from '../profile/ProfileContext'
 import { RobotChef } from '../../shared/mascot/RobotChef'
@@ -28,7 +31,9 @@ const COLLECTIONS: [string, string[], number][] = [
 export function MyKitchenPage() {
   const { favorites } = useProfile()
   const [tab, setTab] = useState<Tab>('saved')
-  const saved = RECIPES.filter((r) => favorites.includes(r.id))
+  const { recipes, recipeById, mine } = useRecipes()
+  const { user, enabled } = useAuth()
+  const saved = recipes.filter((r) => favorites.includes(r.id))
 
   return (
     <div className="inner fade">
@@ -55,16 +60,39 @@ export function MyKitchenPage() {
         </>
       )}
 
-      {tab === 'mine' && (
-        <div className="empty">
-          <RobotChef state="stir" size="180px" />
-          <p className="sub">Aún no has creado recetas. El editor llega en la próxima versión.</p>
-          <button className="btn sm" disabled>
-            <Icon name="plus" small />
-            Nueva receta
-          </button>
-        </div>
-      )}
+      {tab === 'mine' &&
+        (mine.length > 0 ? (
+          <>
+            <div className="mine-bar">
+              <Link className="btn sm" to="/recipe/new">
+                <Icon name="plus" small />
+                Nueva receta
+              </Link>
+            </div>
+            <div className="grid2">
+              {mine.map((r) => (
+                <RecipeCard key={r.id} recipe={r} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="empty">
+            <RobotChef state="stir" size="180px" />
+            <p className="sub">
+              {!enabled
+                ? 'Las cuentas aún no están activadas en esta versión.'
+                : user
+                  ? 'Aún no has creado recetas. Escribe la primera: puedes guardarla como borrador y publicarla cuando quieras.'
+                  : 'Inicia sesión para escribir tus recetas y compartirlas con la comunidad.'}
+            </p>
+            {enabled && (
+              <Link className="btn sm" to={user ? '/recipe/new' : '/login'} state={{ from: '/recipe/new' }}>
+                <Icon name="plus" small />
+                {user ? 'Nueva receta' : 'Entrar'}
+              </Link>
+            )}
+          </div>
+        ))}
 
       {tab === 'collections' && (
         <div className="grid2" style={{ marginTop: 20 }}>
@@ -72,7 +100,7 @@ export function MyKitchenPage() {
             <div key={title} className="card">
               <div className="collage">
                 {ids.map((id) => (
-                  <PhotoPlaceholder key={id} tone={recipeById(id)!.tone} />
+                  <PhotoPlaceholder key={id} tone={recipeById(id)?.tone ?? toneFor(id)} />
                 ))}
               </div>
               <span className="t">{title}</span>

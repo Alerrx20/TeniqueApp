@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
-import { RECIPES, recipeById } from '../recipes/data/sample-recipes'
+import { useRecipes } from '../recipes/RecipesContext'
 import { DIFFICULTY_LABELS, conflictingAllergens } from '../recipes/domain/recipe'
-import { decimal, euros } from '../recipes/domain/format'
+import { toneFor } from '../recipes/data/recipesRepository'
+import { approxPrice, ratingLabel } from '../recipes/domain/format'
 import { Author, RecipeCard } from '../recipes/ui/RecipeCard'
 import { useProfile } from '../profile/ProfileContext'
 import { AllergyChip } from '../profile/AllergyChip'
@@ -26,6 +27,8 @@ const COLLECTIONS: [string, number, string][] = [
   ['Sin gluten sin complicarse', 31, 'conejo'],
 ]
 
+const FALLBACK_TONE = toneFor('tenique')
+
 const greeting = () => {
   const h = new Date().getHours()
   return h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'
@@ -33,8 +36,10 @@ const greeting = () => {
 
 export function HomePage() {
   const { name, allergies, householdServings } = useProfile()
-  const compatible = RECIPES.filter((r) => !conflictingAllergens(r, allergies).length)
-  const featured = recipeById('papas')!
+  const { published, recipeById } = useRecipes()
+  const compatible = published.filter((r) => !conflictingAllergens(r, allergies).length)
+  const featured = recipeById('papas') ?? published[0]
+  const community = published.filter((r) => !r.official).slice(0, 8)
   const canarian = [
     ...compatible.filter((r) => r.region === 'Canarias'),
     ...compatible.filter((r) => r.region !== 'Canarias'),
@@ -64,6 +69,7 @@ export function HomePage() {
         </Link>
       </div>
 
+      {featured && (
       <Link className="hero scrim" to={`/recipe/${featured.id}`}>
         <PhotoPlaceholder tone={featured.tone} src={featured.photo} />
         <div className="tx">
@@ -71,11 +77,12 @@ export function HomePage() {
           <h3>{featured.title}</h3>
           <span className="mt">
             <span className="star">
-              <i>★</i> {decimal(featured.rating)} ({featured.ratingCount})
+              <i>★</i> {ratingLabel(featured.rating, featured.ratingCount)}
+              {featured.ratingCount > 0 && ` (${featured.ratingCount})`}
             </span>
             <span>{featured.minutes} min</span>
             <span>{DIFFICULTY_LABELS[featured.difficulty]}</span>
-            <span>≈ {euros(featured.pricePerServing)}/ración</span>
+            {featured.pricePerServing !== null && <span>{approxPrice(featured.pricePerServing, 1, '/ración')}</span>}
           </span>
           <span className="go">
             Ver receta
@@ -83,11 +90,12 @@ export function HomePage() {
           </span>
         </div>
       </Link>
+      )}
 
       <div className="cats">
         {CATEGORIES.map(([label, id]) => (
           <Link key={label} to={`/search?q=${encodeURIComponent(label)}`}>
-            <PhotoPlaceholder tone={recipeById(id)!.tone} src={recipeById(id)!.photo} />
+            <PhotoPlaceholder tone={recipeById(id)?.tone ?? FALLBACK_TONE} src={recipeById(id)?.photo} />
             <b>{label}</b>
           </Link>
         ))}
@@ -111,7 +119,7 @@ export function HomePage() {
       <div className="colls">
         {COLLECTIONS.map(([title, count, id]) => (
           <Link key={title} className="coll scrim" to="/search">
-            <PhotoPlaceholder tone={recipeById(id)!.tone} />
+            <PhotoPlaceholder tone={recipeById(id)?.tone ?? FALLBACK_TONE} />
             <span className="tx">
               <b>{title}</b>
               <span>{count} recetas</span>
@@ -124,7 +132,7 @@ export function HomePage() {
         <h2>De la comunidad</h2>
       </div>
       <div className="feed">
-        {RECIPES.filter((r) => !r.official).map((r) => (
+        {community.map((r) => (
           <Link key={r.id} className="fi" to={`/recipe/${r.id}`}>
             <PhotoPlaceholder tone={r.tone} src={r.photo} />
             <div>
