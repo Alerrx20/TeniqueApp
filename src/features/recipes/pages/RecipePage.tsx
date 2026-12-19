@@ -6,6 +6,7 @@ import { approxPrice, euros, formatQuantity, ratingLabel } from '../domain/forma
 import { useProfile } from '../../profile/ProfileContext'
 import { useAuth } from '../../auth/AuthContext'
 import { PhotoFailure, generatePhoto } from '../data/generatePhoto'
+import { deleteImages } from '../../../shared/media/deleteImages'
 import { AuthorAvatar } from '../ui/RecipeCard'
 import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
@@ -37,8 +38,10 @@ export function RecipePage() {
 
   const makePhoto = async () => {
     setPhotoState({ busy: true })
+    const previous = r.photo
     try {
       await generatePhoto({ recipeId: r.id })
+      void deleteImages([previous])
       await refresh()
       setPhotoState({ busy: false })
     } catch (err) {

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
 import { useRecipes } from '../RecipesContext'
@@ -20,6 +20,7 @@ import {
 } from '../domain/recipe'
 import { UploadFailure, uploadImage } from '../../../shared/media/uploadImage'
 import { PhotoFailure, generatePhoto } from '../data/generatePhoto'
+import { deleteImages } from '../../../shared/media/deleteImages'
 import { PhotoPlaceholder } from '../../../shared/ui/PhotoPlaceholder'
 import { Icon } from '../../../shared/ui/Icon'
 import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
@@ -155,6 +156,17 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
   const [busy, setBusy] = useState<'save' | 'photo' | 'ai' | 'delete' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  /** Photos that came or went while editing: on leaving, the server deletes the ones no recipe uses */
+  const touchedPhotos = useRef(new Set<string | undefined>())
+  useEffect(() => {
+    const photos = touchedPhotos.current
+    return () => void deleteImages(photos)
+  }, [])
+
+  const setPhoto = (photo: string | undefined, aiGenerated: boolean) => {
+    touchedPhotos.current.add(form.photo).add(photo)
+    setForm((f) => ({ ...f, photo, aiGenerated }))
+  }
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
   const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
@@ -176,7 +188,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
     setError(null)
     try {
       const url = await uploadImage(file, 'recipe')
-      setForm((f) => ({ ...f, photo: url, aiGenerated: false }))
+      setPhoto(url, false)
     } catch (err) {
       setError(err instanceof UploadFailure ? err.message : 'No se ha podido subir la foto.')
     } finally {
@@ -198,7 +210,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
         description: form.description,
         ingredients: form.ingredients.map((i) => i.name.trim()).filter(Boolean),
       })
-      setForm((f) => ({ ...f, photo: url, aiGenerated: true }))
+      setPhoto(url, true)
     } catch (err) {
       setError(err instanceof PhotoFailure ? err.message : 'No se ha podido crear la foto.')
     } finally {
@@ -280,6 +292,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
     setBusy('delete')
     try {
       await remove(recipe.id)
+      for (const url of [recipe.photo, ...recipe.steps.map((s) => s.photo)]) touchedPhotos.current.add(url)
       navigate('/my-kitchen', { replace: true })
     } catch (err) {
       setError(err instanceof RecipeFailure ? err.message : 'No se ha podido borrar la receta.')
@@ -326,7 +339,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
               type="button"
               className="btn sm sec"
               disabled={busy !== null}
-              onClick={() => setForm((f) => ({ ...f, photo: undefined, aiGenerated: false }))}
+              onClick={() => setPhoto(undefined, false)}
             >
               Quitar
             </button>

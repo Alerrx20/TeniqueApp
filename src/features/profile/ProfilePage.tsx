@@ -9,6 +9,7 @@ import { RobotChef } from '../../shared/mascot/RobotChef'
 import { Avatar } from '../../shared/ui/Avatar'
 import { Icon } from '../../shared/ui/Icon'
 import { uploadImage, UploadFailure } from '../../shared/media/uploadImage'
+import { deleteImages } from '../../shared/media/deleteImages'
 import type { UnitSystem } from '../../shared/lib/database.types'
 
 const DIETS = Object.keys(DIET_LABELS) as Diet[]
@@ -38,8 +39,15 @@ export function ProfilePage() {
     setPhotoBusy(true)
     setError(null)
     try {
+      const previous = profile.avatarUrl
       const url = await uploadImage(file, 'avatar')
-      await profile.updateProfile({ avatarUrl: url })
+      try {
+        await profile.updateProfile({ avatarUrl: url })
+      } catch (err) {
+        void deleteImages([url])
+        throw err
+      }
+      void deleteImages([previous])
     } catch (err) {
       setError(err instanceof UploadFailure ? err.message : message(err))
     } finally {
