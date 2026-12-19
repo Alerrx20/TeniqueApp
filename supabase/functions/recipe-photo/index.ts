@@ -8,16 +8,18 @@
  *   { recipeId }                                     -> the same for a saved recipe: the user's own,
  *                                                      or catalogue recipes for admins
  *   { recipeId, photoUrl }                           -> { publicUrl }: puts the uploaded photo on that recipe
+ *                                                      and deletes the one it replaces
  *
  * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'no_quota' } 503 · { error: 'forbidden' } 403
  *           { error: 'not_found' } 404 · { error: 'invalid_photo' } 400 · { error: 'server_error' } 500 · 400 for bad input
  *
- * Secrets: R2_ACCOUNT_ID and R2_PUBLIC_URL (as r2-upload-url; Workers AI runs in the same account),
+ * Secrets: R2_* (as r2-upload-url; Workers AI runs in the same account),
  *          CLOUDFLARE_AI_TOKEN (Workers AI Read + Edit), or GEMINI_API_KEY with optional
  *          GEMINI_IMAGE_API_KEY and GEMINI_IMAGE_MODEL,
  *          ADMIN_EMAILS (comma separated: may make photos for catalogue recipes, without a daily limit)
  */
 import { withSupabase } from 'npm:@supabase/server@1'
+import { AwsClient } from 'npm:aws4fetch@1'
 
 const DAILY_LIMIT = 5
 
@@ -41,6 +43,16 @@ const ACCOUNT_ID = env('R2_ACCOUNT_ID')
   .replace(/^https?:\/\//, '')
   .replace(/\.r2\.cloudflarestorage\.com.*$/, '')
 const PUBLIC_URL = env('R2_PUBLIC_URL').replace(/\/$/, '')
+const BUCKET_URL = `https://${ACCOUNT_ID}.r2.cloudflarestorage.com/${env('R2_BUCKET').trim()}`
+const r2 = new AwsClient({
+  accessKeyId: env('R2_ACCESS_KEY_ID'),
+  secretAccessKey: env('R2_SECRET_ACCESS_KEY'),
+  service: 's3',
+  region: 'auto',
+})
+
+/** R2 key of one of our public URLs, or '' for anything else */
+const keyOf = (url: string) => (url.startsWith(`${PUBLIC_URL}/`) ? url.slice(PUBLIC_URL.length + 1) : '')
 
 const CLOUDFLARE_TOKEN = Deno.env.get('CLOUDFLARE_AI_TOKEN')?.trim()
 const FLUX_URL = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`
@@ -144,6 +156,29 @@ async function geminiImage(d: Dish): Promise<Image> {
 
 const makeImage = (d: Dish) => (CLOUDFLARE_TOKEN ? fluxImage(d) : geminiImage(d))
 
+/**
+ * Deletes a replaced photo from R2 and from media. photo_url can be written by users, so it only
+ * touches files this user uploaded, and only when no recipe or step still shows them.
+ */
+// deno-lint-ignore no-explicit-any
+async function deletePhoto(db: any, url: string, userId: string) {
+  const key = keyOf(url)
+  if (!key) return
+  const [media, recipes, steps] = await Promise.all([
+    db.from('media').select('id').eq('object_key', key).eq('owner_id', userId).eq('kind', 'recipe').maybeSingle(),
+    db.from('recipes').select('id').eq('photo_url', url).limit(1),
+    db.from('recipe_steps').select('recipe_id').eq('photo_url', url).limit(1),
+  ])
+  const error = media.error ?? recipes.error ?? steps.error
+  if (error) throw new Error(error.message)
+  if (!media.data || recipes.data.length || steps.data.length) return
+
+  const res = await r2.fetch(`${BUCKET_URL}/${key}`, { method: 'DELETE' })
+  if (!res.ok && res.status !== 404) throw new Error(`R2 ${res.status}: ${await res.text()}`)
+  const { error: rowError } = await db.from('media').delete().eq('id', media.data.id)
+  if (rowError) throw new Error(rowError.message)
+}
+
 export default {
   // CORS and the user JWT check are handled by withSupabase
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
@@ -169,7 +204,7 @@ export default {
     if (recipeId) {
       const { data: recipe, error } = await db
         .from('recipes')
-        .select('author_id, official, title, description, recipe_ingredients(name, position)')
+        .select('author_id, official, title, description, photo_url, recipe_ingredients(name, position)')
         .eq('id', recipeId)
         .maybeSingle()
       if (error) {
@@ -183,7 +218,7 @@ export default {
       // Second step: the browser has uploaded the compressed photo. Only files this user uploaded to our R2
       if (input.photoUrl !== undefined) {
         const photoUrl = str(input.photoUrl, 500)
-        const key = photoUrl.startsWith(`${PUBLIC_URL}/`) ? photoUrl.slice(PUBLIC_URL.length + 1) : ''
+        const key = keyOf(photoUrl)
         const { data: media, error: mediaError } = await db
           .from('media')
           .select('id')
@@ -203,6 +238,10 @@ export default {
         if (updateError) {
           console.error('recipe update failed', updateError)
           return json({ error: 'server_error' }, 500)
+        }
+        if (recipe.photo_url && recipe.photo_url !== photoUrl) {
+          // The new photo is already in place: a failed clean-up only leaves a spare file behind
+          await deletePhoto(db, recipe.photo_url, userId).catch((err) => console.error('old photo not deleted', err))
         }
         return json({ publicUrl: photoUrl })
       }
