@@ -110,7 +110,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     void (async () => {
       const [p, h, f] = await Promise.all([
-        db.from('profiles').select('*').eq('id', userId).maybeSingle(),
+        // Not a plain select: everyone's name, picture and bio are readable, the rest only by its owner
+        db.rpc('my_profile').maybeSingle(),
         db.from('user_health').select('*').eq('user_id', userId).maybeSingle(),
         db.from('favorites').select('recipe_id').eq('user_id', userId),
       ])

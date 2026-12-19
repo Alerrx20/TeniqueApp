@@ -48,9 +48,8 @@ export function PrivacyPage() {
         <h3>Tu perfil</h3>
         <p>
           Nombre, foto, presentación, dieta, unidades de medida y raciones. Sirven para adaptar la app a ti.{' '}
-          <b>El perfil es público:</b> tu nombre y tu foto aparecen en las recetas que publicas, y los demás datos del
-          perfil, aunque la app no los muestra, también podrían consultarse. No escribas en él nada que no quieras
-          compartir.
+          <b>Tu nombre, tu foto y tu presentación son públicos:</b> no pongas en ellos nada que no quieras compartir. La
+          dieta, las unidades y las raciones solo las ves tú.
         </p>
         <h3>Tus alergias</h3>
         <p>

@@ -164,6 +164,7 @@ export type Database = {
     Views: { [_ in never]: never }
     Functions: {
       chef_consume: { Args: { p_user: string; p_limit: number }; Returns: number }
+      my_profile: { Args: Record<string, never>; Returns: ProfileRow[] }
       chef_refund: { Args: { p_user: string }; Returns: undefined }
       save_recipe: {
         Args: { p_id: string | null; p_recipe: Record<string, unknown>; p_ingredients: unknown[]; p_steps: unknown[] }
