@@ -13,13 +13,13 @@ export const LOOKS: Record<string, string> = {
   conejo:
     'Pieces of rabbit on the bone, clearly recognisable slim legs, thighs and loin pieces, fried golden brown and then braised, in a shallow clay casserole dish. A thin, glossy reddish-orange marinade sauce of paprika, crushed garlic, white wine and thyme covers the bottom of the dish and coats the meat.',
   tortilla:
-    'A classic Spanish potato omelette: one thick, perfectly round disc about 4 cm high, like a small cake, with smooth rounded edges and a smooth, even surface of set egg, pale golden yellow with light brown patches from the pan. One wedge is cut and pulled slightly out, showing a moist yellow inside of egg with thin layers of soft potato and onion.',
+    'A classic Spanish potato omelette made in a frying pan: one thick, perfectly round disc, about 4 cm high, with softly rounded edges. The top is smooth fried egg, evenly golden brown all over like a pancake, with a slight sheen of olive oil and a few potato slices showing faintly under the surface. One wedge is cut and pulled slightly out: the inside is packed with many thin, flat, overlapping slices of soft yellow potato and strands of onion, bound by juicy, slightly runny bright yellow egg.',
   gazpacho:
     'A chilled, completely smooth blended tomato soup, like a thick silky juice, with an even, opaque orange-red colour and a flat, uniform surface, finished with a thin thread of olive oil. It is served in a simple white bowl, with a glass of the same smooth soup beside it.',
   lentejas:
     'A homely Spanish stew of small brown lentils, whole and tender, very abundant and close together, in a thick, glossy, reddish-brown paprika broth that clings to them. Small pieces of soft carrot, celery and onion are mixed through the lentils, with one bay leaf on top. Served in a deep plate.',
   gofio:
-    'A thick, dense, smooth paste of toasted wheat flour cooked with fish broth, like a stiff light-brown polenta or very thick porridge, matte, toasted beige-brown, holding soft peaks and spoon marks. It fills a rustic clay bowl to the top, and a few curved raw red onion petals are stuck upright into it like spoons.',
+    'A thick, dense, smooth paste of toasted wheat flour cooked with fish broth, like a stiff light-brown polenta or very thick porridge, matte, warm toasted beige-brown, with soft spoon marks. It fills a rustic clay bowl to the top. Scattered flat over the centre are many short, wide, curved pieces of raw red onion, white with purple edges, like small scoops, half sunk in the paste.',
   bienmesabe:
-    'A thick, sticky, spoonable dessert cream of coarsely ground almonds, egg yolk and syrup, deep golden caramel colour, glossy, with a visibly grainy almond texture, like wet almond marmalade. It is served loose and level in a small glass dessert bowl, with a spoon lifting some of it.',
+    'A thick, sticky almond dessert cream in a bright golden-yellow honey colour, made of finely ground pale blanched almonds, egg yolk and clear syrup. It is glossy and translucent at the edges, with a fine, even, sandy grain, like thick golden honey mixed with ground almonds. It lies soft and level in a small clear glass dessert bowl, and a small spoon rests in it, with the cream flowing slowly off it.',
 }
