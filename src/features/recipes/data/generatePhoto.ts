@@ -32,7 +32,7 @@ export async function generatePhoto(input: Input): Promise<string> {
   if (code === 'daily_limit')
     throw new PhotoFailure(`Ya has creado ${DAILY_PHOTOS} fotos hoy. Mañana podrás hacer más.`)
   if (code === 'busy') throw new PhotoFailure('La IA está muy ocupada ahora mismo. Prueba otra vez en un minuto.')
-  if (code === 'no_quota') throw new PhotoFailure('Las fotos con IA no están disponibles por ahora.')
+  if (code === 'no_quota') throw new PhotoFailure('Se han acabado las fotos con IA por hoy. Prueba mañana.')
   if (code === 'invalid_title') throw new PhotoFailure('Ponle un título a la receta antes de crear la foto.')
   if (code === 'forbidden') throw new PhotoFailure('No puedes cambiar la foto de esta receta.')
   throw new PhotoFailure('No se ha podido crear la foto. Inténtalo de nuevo.')
