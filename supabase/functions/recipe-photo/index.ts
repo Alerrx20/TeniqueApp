@@ -9,7 +9,7 @@
  *                                                      the user's own recipes, or catalogue recipes for admins
  *
  * Response: { publicUrl, remaining }
- * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'forbidden' } 403
+ * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'no_quota' } 503 · { error: 'forbidden' } 403
  *           { error: 'not_found' } 404 · { error: 'server_error' } 500 · 400 for bad input
  *
  * Secrets: GEMINI_API_KEY, R2_* (as r2-upload-url), optional GEMINI_IMAGE_MODEL,
@@ -73,6 +73,8 @@ const prompt = (d: Dish) =>
     .join('\n')
 
 class GeminiBusy extends Error {}
+/** The Gemini project has no image quota: image models need billing enabled (free tier limit is 0) */
+class GeminiQuota extends Error {}
 
 async function makeImage(d: Dish): Promise<{ bytes: Uint8Array; mimeType: string }> {
   const res = await fetch(GEMINI_URL, {
@@ -84,7 +86,11 @@ async function makeImage(d: Dish): Promise<{ bytes: Uint8Array; mimeType: string
     }),
     signal: AbortSignal.timeout(90_000),
   })
-  if (res.status === 429 || res.status === 503) throw new GeminiBusy(`Gemini ${res.status}`)
+  if (res.status === 429 || res.status === 503) {
+    const detail = await res.text()
+    const message = `Gemini ${res.status}: ${detail}`
+    throw /limit: 0\b/.test(detail) ? new GeminiQuota(message) : new GeminiBusy(message)
+  }
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`)
 
   const data = await res.json()
@@ -206,6 +212,7 @@ export default {
     } catch (err) {
       console.error('photo failed', err)
       await refund()
+      if (err instanceof GeminiQuota) return json({ error: 'no_quota' }, 503)
       return err instanceof GeminiBusy ? json({ error: 'busy' }, 503) : json({ error: 'server_error' }, 500)
     }
   }),
