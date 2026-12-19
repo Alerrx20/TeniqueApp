@@ -3205,3 +3205,38 @@ main {
   margin-bottom: 16px;
   border-color: var(--brandline);
 }
+.legal a {
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-legal {
+  margin: 0 0 14px;
+}
+.legal-page h3 {
+  font: 600 15px/1.3 var(--head);
+  margin: 16px 0 4px;
+}
+.legal-page .pf-card p,
+.legal-page .pf-card li {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.legal-page .pf-card p {
+  margin: 8px 0 0;
+}
+.legal-page .pf-card ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.legal-page .pf-card li + li {
+  margin-top: 6px;
+}
+.legal-page .pf-card :is(b, h3) {
+  color: var(--ink);
+}
+.legal-page .pf-card a {
+  color: var(--brand-ink);
+}

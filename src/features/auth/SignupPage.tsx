@@ -53,6 +53,14 @@ export function SignupPage() {
         </p>
       }
     >
+      <p className="legal auth-legal">
+        Al crear tu cuenta confirmas que tienes 18 años o más y que has leído la{' '}
+        {/* New tab, so what is already typed in the form is not lost */}
+        <Link to="/privacy" target="_blank">
+          política de privacidad
+        </Link>
+        .
+      </p>
       <GoogleButton />
       <form onSubmit={onSubmit} className="auth-form">
         <Field

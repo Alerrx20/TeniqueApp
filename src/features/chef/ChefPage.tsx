@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useRecipes } from '../recipes/RecipesContext'
 import { allergenList, conflictingAllergens, type Allergen, type Recipe } from '../recipes/domain/recipe'
 import { RecipeRow } from '../recipes/ui/RecipeCard'
@@ -11,6 +11,14 @@ import { Icon } from '../../shared/ui/Icon'
 import { useSpeech } from './useSpeech'
 import { ChefAnswerSkeleton } from '../../shared/ui/skeletons/PageSkeletons'
 import { askChef, ChefFailure, DAILY_LIMIT, remainingToday } from './askChef'
+
+/** Shown next to the chat: what leaves the app when the user asks something */
+const AI_NOTICE = (
+  <>
+    Tus mensajes, tu dieta y tus alergias se envían a Google para responderte.{' '}
+    <Link to="/privacy">Más información</Link>
+  </>
+)
 
 interface Message {
   from: 'user' | 'chef'
@@ -220,7 +228,7 @@ export function ChefPage() {
         {suggestions}
         <p className="legal">
           {remaining} de {DAILY_LIMIT} mensajes hoy · La IA puede equivocarse. Con alergias graves, revisa siempre las
-          etiquetas.
+          etiquetas. {AI_NOTICE}
         </p>
       </div>
     )
@@ -263,7 +271,7 @@ export function ChefPage() {
 
       {suggestions}
       {composer}
-      <p className="legal">La IA puede equivocarse. Con alergias graves, revisa siempre las etiquetas.</p>
+      <p className="legal">La IA puede equivocarse. Con alergias graves, revisa siempre las etiquetas. {AI_NOTICE}</p>
     </div>
   )
 }

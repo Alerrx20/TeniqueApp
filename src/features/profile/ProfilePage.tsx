@@ -180,6 +180,9 @@ export function ProfilePage() {
           <DeleteAccount />
         </>
       )}
+      <p className="legal">
+        <Link to="/privacy">Política de privacidad</Link>
+      </p>
     </div>
   )
 }
