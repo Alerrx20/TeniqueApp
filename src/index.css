@@ -3189,3 +3189,19 @@ main {
   gap: 8px;
   margin-top: 14px;
 }
+.pf-delete {
+  display: block;
+  margin: 4px auto 16px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pf-delete:hover {
+  color: var(--brand-ink);
+}
+.pf-danger {
+  margin-bottom: 16px;
+  border-color: var(--brandline);
+}

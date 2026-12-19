@@ -4,6 +4,7 @@ import { DIET_LABELS, type Diet } from '../recipes/domain/recipe'
 import { useAuth } from '../auth/AuthContext'
 import { useProfile } from './ProfileContext'
 import { AllergyChip } from './AllergyChip'
+import { DeleteAccount } from './DeleteAccount'
 import { MobileHeader } from '../../app/layout/MobileHeader'
 import { RobotChef } from '../../shared/mascot/RobotChef'
 import { Avatar } from '../../shared/ui/Avatar'
@@ -172,9 +173,12 @@ export function ProfilePage() {
       </section>
 
       {profile.signedIn && (
-        <button type="button" className="btn sec block pf-out" onClick={() => void signOut()}>
-          Cerrar sesión
-        </button>
+        <>
+          <button type="button" className="btn sec block pf-out" onClick={() => void signOut()}>
+            Cerrar sesión
+          </button>
+          <DeleteAccount />
+        </>
       )}
     </div>
   )

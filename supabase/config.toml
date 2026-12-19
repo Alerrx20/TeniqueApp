@@ -20,3 +20,6 @@ verify_jwt = true
 # Called by the database, not by users: it checks its own secret
 [functions.media-cleanup]
 verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true

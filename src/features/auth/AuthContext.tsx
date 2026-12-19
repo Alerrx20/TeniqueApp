@@ -19,6 +19,8 @@ interface AuthApi {
   sendPasswordReset: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
   signOut: () => Promise<void>
+  /** Deletes the account and everything in it, for good, and signs out */
+  deleteAccount: () => Promise<void>
 }
 
 const Ctx = createContext<AuthApi | null>(null)
@@ -114,6 +116,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         const { error } = await client().auth.signOut()
         fail(error)
+      },
+      deleteAccount: async () => {
+        const { error } = await client().functions.invoke('delete-account', { body: { confirm: 'BORRAR' } })
+        if (error) {
+          console.error('[auth] account not deleted', error)
+          throw new AuthFailure('No se ha podido borrar la cuenta. Inténtalo de nuevo.')
+        }
+        // The account is gone: only this device's session is left to clear
+        const { error: signOutError } = await client().auth.signOut({ scope: 'local' })
+        if (signOutError) console.error('[auth] sign out after deleting', signOutError)
       },
     }),
     [loading, session, recovering],
