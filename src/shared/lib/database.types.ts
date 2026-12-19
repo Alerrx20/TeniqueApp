@@ -36,7 +36,8 @@ export type FavoriteRow = {
 
 export type MediaRow = {
   id: string
-  owner_id: string
+  /** Null once the account is deleted, until the daily clean-up removes the file */
+  owner_id: string | null
   object_key: string
   kind: MediaKind
   content_type: string
