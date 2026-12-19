@@ -12,7 +12,7 @@
  * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'no_quota' } 503 · { error: 'forbidden' } 403
  *           { error: 'not_found' } 404 · { error: 'server_error' } 500 · 400 for bad input
  *
- * Secrets: GEMINI_API_KEY, R2_* (as r2-upload-url), optional GEMINI_IMAGE_MODEL,
+ * Secrets: GEMINI_API_KEY, R2_* (as r2-upload-url), optional GEMINI_IMAGE_API_KEY and GEMINI_IMAGE_MODEL,
  *          ADMIN_EMAILS (comma separated: may make photos for catalogue recipes, without a daily limit)
  */
 import { withSupabase } from 'npm:@supabase/server@1'
@@ -26,7 +26,8 @@ const env = (name: string) => {
   return value
 }
 
-const GEMINI_KEY = env('GEMINI_API_KEY')
+// Its own key when set: a paid project for images, so running out of credit never stops the Chef
+const GEMINI_KEY = Deno.env.get('GEMINI_IMAGE_API_KEY')?.trim() || env('GEMINI_API_KEY')
 const MODEL = Deno.env.get('GEMINI_IMAGE_MODEL')?.trim() || 'gemini-3.1-flash-image'
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
 const ADMINS = (Deno.env.get('ADMIN_EMAILS') ?? '')
