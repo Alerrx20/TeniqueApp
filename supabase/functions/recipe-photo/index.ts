@@ -50,7 +50,11 @@ const ACCOUNT_ID = env('R2_ACCOUNT_ID')
 const PUBLIC_URL = env('R2_PUBLIC_URL').replace(/\/$/, '')
 
 const CLOUDFLARE_TOKEN = Deno.env.get('CLOUDFLARE_AI_TOKEN')?.trim()
-const FLUX_URL = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`
+const FLUX_URL = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/@cf/black-forest-labs`
+/** About 104 neurons per photo: some 95 a day fit in the free allowance */
+const FLUX_SMALL = 'flux-2-klein-4b'
+/** More faithful, but about 1,364 neurons per photo (some 7 a day): only for the catalogue, made by admins */
+const FLUX_LARGE = 'flux-2-klein-9b'
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
@@ -132,13 +136,13 @@ function sniffType(base64: string): string {
   return 'unknown'
 }
 
-async function fluxImage(d: Dish): Promise<Image> {
-  // This model only takes multipart form data; fetch sets the boundary header
+async function fluxImage(d: Dish, model: string): Promise<Image> {
+  // These models only take multipart form data; fetch sets the boundary header
   const form = new FormData()
   form.set('prompt', prompt(d))
   form.set('width', '1024')
   form.set('height', '768')
-  const res = await fetch(FLUX_URL, {
+  const res = await fetch(`${FLUX_URL}/${model}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${CLOUDFLARE_TOKEN}` },
     body: form,
@@ -146,7 +150,7 @@ async function fluxImage(d: Dish): Promise<Image> {
   })
   if (!res.ok) {
     const detail = await res.text()
-    const message = `Workers AI ${res.status}: ${detail}`
+    const message = `Workers AI ${model} ${res.status}: ${detail}`
     if (/neurons|daily free allocation/i.test(detail)) throw new NoQuota(message)
     if (res.status === 429 || res.status === 503) throw new ModelBusy(message)
     throw new Error(message)
@@ -186,7 +190,19 @@ async function geminiImage(d: Dish): Promise<Image> {
   return { base64: part.inlineData.data, mimeType }
 }
 
-const makeImage = (d: Dish) => (CLOUDFLARE_TOKEN ? fluxImage(d) : geminiImage(d))
+async function makeImage(d: Dish, catalogue: boolean): Promise<Image> {
+  if (!CLOUDFLARE_TOKEN) return geminiImage(d)
+  if (catalogue) {
+    try {
+      return await fluxImage(d, FLUX_LARGE)
+    } catch (err) {
+      // Out of quota or busy is the same for both models; anything else, the small one may still work
+      if (err instanceof NoQuota || err instanceof ModelBusy) throw err
+      console.error('large model failed, using the small one', err)
+    }
+  }
+  return fluxImage(d, FLUX_SMALL)
+}
 
 export default {
   // CORS and the user JWT check are handled by withSupabase
@@ -210,6 +226,7 @@ export default {
     // What to draw: a saved recipe, or the one being written
     const recipeId = str(input.recipeId, 100)
     let dish: Dish
+    let catalogue = false
     if (recipeId) {
       const { data: recipe, error } = await db
         .from('recipes')
@@ -251,6 +268,7 @@ export default {
         return json({ publicUrl: photoUrl })
       }
 
+      catalogue = !recipe.author_id
       dish = {
         title: recipe.title,
         description: recipe.description,
@@ -298,7 +316,7 @@ export default {
 
     try {
       if (!dish.look) dish.look = await describe(dish)
-      const image = await makeImage(dish)
+      const image = await makeImage(dish, catalogue)
       if (!IMAGE_TYPES.includes(image.mimeType)) throw new Error(`Unexpected image type ${image.mimeType}`)
       return json({ image: image.base64, mimeType: image.mimeType, remaining })
     } catch (err) {
