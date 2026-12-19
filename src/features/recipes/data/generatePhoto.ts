@@ -8,7 +8,7 @@ export class PhotoFailure extends Error {}
 /** Photos a user can make per day (must match DAILY_LIMIT in supabase/functions/recipe-photo) */
 export const DAILY_PHOTOS = 5
 
-type Input = { recipeId: string } | { title: string; description?: string; ingredients?: string[] }
+type Input = { recipeId: string } | { title: string; description?: string; ingredients?: string[]; steps?: string[] }
 
 /**
  * Makes a photo of the dish with AI (recipe-photo Edge Function), compresses it here like any

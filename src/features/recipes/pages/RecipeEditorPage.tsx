@@ -209,6 +209,7 @@ function EditorForm({ recipe }: { recipe?: Recipe }) {
         title: form.title,
         description: form.description,
         ingredients: form.ingredients.map((i) => i.name.trim()).filter(Boolean),
+        steps: form.steps.map((s) => s.text.trim()).filter(Boolean),
       })
       setPhoto(url, true)
     } catch (err) {
