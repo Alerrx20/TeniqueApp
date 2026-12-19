@@ -1,25 +1,23 @@
 /*
- * recipe-photo: makes a photo of a dish with AI and stores it in Cloudflare R2. Uses FLUX on Cloudflare
- * Workers AI (free daily allowance) when CLOUDFLARE_AI_TOKEN is set, and a Gemini image model (paid) otherwise.
- * The AI and R2 keys never reach the browser.
+ * recipe-photo: makes a photo of a dish with AI. Uses FLUX on Cloudflare Workers AI (free daily allowance)
+ * when CLOUDFLARE_AI_TOKEN is set, and a Gemini image model (paid) otherwise. The keys never reach the browser.
  *
- * Two ways to call it (POST, signed-in user):
- *   { title, description?, ingredients?: string[] }  -> photo for the recipe being written in the editor;
- *                                                      the editor keeps the returned URL
- *   { recipeId }                                     -> photo for a saved recipe, written straight into it:
- *                                                      the user's own recipes, or catalogue recipes for admins
+ * The models return heavy files, so the browser gets the raw image, compresses it to WebP and uploads it
+ * through r2-upload-url like any other photo. Three calls (POST, signed-in user):
+ *   { title, description?, ingredients?: string[] }  -> { image, mimeType, remaining } for a recipe being written
+ *   { recipeId }                                     -> the same for a saved recipe: the user's own,
+ *                                                      or catalogue recipes for admins
+ *   { recipeId, photoUrl }                           -> { publicUrl }: puts the uploaded photo on that recipe
  *
- * Response: { publicUrl, remaining }
  * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'no_quota' } 503 · { error: 'forbidden' } 403
- *           { error: 'not_found' } 404 · { error: 'server_error' } 500 · 400 for bad input
+ *           { error: 'not_found' } 404 · { error: 'invalid_photo' } 400 · { error: 'server_error' } 500 · 400 for bad input
  *
- * Secrets: R2_* (as r2-upload-url; Workers AI uses the same R2_ACCOUNT_ID),
+ * Secrets: R2_ACCOUNT_ID and R2_PUBLIC_URL (as r2-upload-url; Workers AI runs in the same account),
  *          CLOUDFLARE_AI_TOKEN (Workers AI Read + Edit), or GEMINI_API_KEY with optional
  *          GEMINI_IMAGE_API_KEY and GEMINI_IMAGE_MODEL,
  *          ADMIN_EMAILS (comma separated: may make photos for catalogue recipes, without a daily limit)
  */
 import { withSupabase } from 'npm:@supabase/server@1'
-import { AwsClient } from 'npm:aws4fetch@1'
 
 const DAILY_LIMIT = 5
 
@@ -38,23 +36,16 @@ const ADMINS = (Deno.env.get('ADMIN_EMAILS') ?? '')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean)
 
-const r2 = new AwsClient({
-  accessKeyId: env('R2_ACCESS_KEY_ID'),
-  secretAccessKey: env('R2_SECRET_ACCESS_KEY'),
-  service: 's3',
-  region: 'auto',
-})
 const ACCOUNT_ID = env('R2_ACCOUNT_ID')
   .trim()
   .replace(/^https?:\/\//, '')
   .replace(/\.r2\.cloudflarestorage\.com.*$/, '')
-const BUCKET_URL = `https://${ACCOUNT_ID}.r2.cloudflarestorage.com/${env('R2_BUCKET').trim()}`
 const PUBLIC_URL = env('R2_PUBLIC_URL').replace(/\/$/, '')
 
 const CLOUDFLARE_TOKEN = Deno.env.get('CLOUDFLARE_AI_TOKEN')?.trim()
 const FLUX_URL = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`
 
-const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -84,14 +75,13 @@ class ModelBusy extends Error {}
 class NoQuota extends Error {}
 
 interface Image {
-  bytes: Uint8Array
+  base64: string
   mimeType: string
 }
 
-const fromBase64 = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
-
 /** Workers AI does not say which format it returns, so look at the first bytes */
-function sniffType(b: Uint8Array): string {
+function sniffType(base64: string): string {
+  const b = Uint8Array.from(atob(base64.slice(0, 24)), (c) => c.charCodeAt(0))
   if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg'
   if (b[0] === 0x89 && b[1] === 0x50) return 'image/png'
   if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp'
@@ -120,8 +110,7 @@ async function fluxImage(d: Dish): Promise<Image> {
   const data = await res.json()
   const image: string | undefined = data?.result?.image ?? data?.image
   if (!image) throw new Error(`Workers AI returned no image: ${JSON.stringify(data?.errors)}`)
-  const bytes = fromBase64(image)
-  return { bytes, mimeType: sniffType(bytes) }
+  return { base64: image, mimeType: sniffType(image) }
 }
 
 async function geminiImage(d: Dish): Promise<Image> {
@@ -150,7 +139,7 @@ async function geminiImage(d: Dish): Promise<Image> {
       `Gemini returned no image: ${JSON.stringify(data?.promptFeedback ?? data?.candidates?.[0]?.finishReason)}`,
     )
   const mimeType: string = part.inlineData.mimeType ?? 'image/png'
-  return { bytes: fromBase64(part.inlineData.data), mimeType }
+  return { base64: part.inlineData.data, mimeType }
 }
 
 const makeImage = (d: Dish) => (CLOUDFLARE_TOKEN ? fluxImage(d) : geminiImage(d))
@@ -190,6 +179,34 @@ export default {
       if (!recipe) return json({ error: 'not_found' }, 404)
       const allowed = recipe.author_id ? recipe.author_id === userId : isAdmin
       if (!allowed) return json({ error: 'forbidden' }, 403)
+
+      // Second step: the browser has uploaded the compressed photo. Only files this user uploaded to our R2
+      if (input.photoUrl !== undefined) {
+        const photoUrl = str(input.photoUrl, 500)
+        const key = photoUrl.startsWith(`${PUBLIC_URL}/`) ? photoUrl.slice(PUBLIC_URL.length + 1) : ''
+        const { data: media, error: mediaError } = await db
+          .from('media')
+          .select('id')
+          .eq('object_key', key)
+          .eq('owner_id', userId)
+          .eq('kind', 'recipe')
+          .maybeSingle()
+        if (mediaError) {
+          console.error('media read failed', mediaError)
+          return json({ error: 'server_error' }, 500)
+        }
+        if (!media) return json({ error: 'invalid_photo' }, 400)
+        const { error: updateError } = await db
+          .from('recipes')
+          .update({ photo_url: photoUrl, ai_generated: true })
+          .eq('id', recipeId)
+        if (updateError) {
+          console.error('recipe update failed', updateError)
+          return json({ error: 'server_error' }, 500)
+        }
+        return json({ publicUrl: photoUrl })
+      }
+
       dish = {
         title: recipe.title,
         description: recipe.description,
@@ -228,36 +245,8 @@ export default {
 
     try {
       const image = await makeImage(dish)
-      const ext = EXTENSIONS[image.mimeType]
-      if (!ext) throw new Error(`Unexpected image type ${image.mimeType}`)
-      const key = `recipes/${userId}/${crypto.randomUUID()}.${ext}`
-
-      // Recorded before the upload so account deletion can find every object
-      const { error: mediaError } = await db.from('media').insert({
-        owner_id: userId,
-        object_key: key,
-        kind: 'recipe',
-        content_type: image.mimeType,
-        bytes: image.bytes.byteLength,
-      })
-      if (mediaError) throw new Error(`media insert failed: ${mediaError.message}`)
-
-      const put = await r2.fetch(`${BUCKET_URL}/${key}`, {
-        method: 'PUT',
-        body: image.bytes,
-        headers: { 'Content-Type': image.mimeType },
-      })
-      if (!put.ok) throw new Error(`R2 ${put.status}: ${await put.text()}`)
-
-      const publicUrl = `${PUBLIC_URL}/${key}`
-      if (recipeId) {
-        const { error } = await db
-          .from('recipes')
-          .update({ photo_url: publicUrl, ai_generated: true })
-          .eq('id', recipeId)
-        if (error) throw new Error(`recipe update failed: ${error.message}`)
-      }
-      return json({ publicUrl, remaining })
+      if (!IMAGE_TYPES.includes(image.mimeType)) throw new Error(`Unexpected image type ${image.mimeType}`)
+      return json({ image: image.base64, mimeType: image.mimeType, remaining })
     } catch (err) {
       console.error('photo failed', err)
       await refund()

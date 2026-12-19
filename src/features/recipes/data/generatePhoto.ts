@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../../../shared/lib/supabase'
+import { UploadFailure, uploadImage } from '../../../shared/media/uploadImage'
 
 /** Shown to the user when the AI photo could not be made */
 export class PhotoFailure extends Error {}
@@ -10,16 +11,26 @@ export const DAILY_PHOTOS = 5
 type Input = { recipeId: string } | { title: string; description?: string; ingredients?: string[] }
 
 /**
- * Makes a photo of the dish with Gemini (recipe-photo Edge Function) and returns its public URL.
- * With a recipeId the photo is also saved into that recipe.
+ * Makes a photo of the dish with AI (recipe-photo Edge Function), compresses it here like any
+ * uploaded photo and returns its public URL. With a recipeId the photo is also put on that recipe.
  */
 export async function generatePhoto(input: Input): Promise<string> {
+  const { image, mimeType } = await callFunction<{ image: string; mimeType: string }>(input)
+  const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0))
+  let photoUrl: string
+  try {
+    photoUrl = await uploadImage(new File([bytes], 'ai-photo', { type: mimeType }), 'recipe')
+  } catch (err) {
+    throw new PhotoFailure(err instanceof UploadFailure ? err.message : 'No se ha podido guardar la foto.')
+  }
+  if ('recipeId' in input) await callFunction({ recipeId: input.recipeId, photoUrl })
+  return photoUrl
+}
+
+async function callFunction<T>(body: Input | { recipeId: string; photoUrl: string }): Promise<T> {
   if (!supabase) throw new PhotoFailure('Las cuentas aún no están activadas en esta versión.')
-  const { data, error } = await supabase.functions.invoke<{ publicUrl: string; remaining: number }>(
-    'recipe-photo',
-    { body: input },
-  )
-  if (!error && data) return data.publicUrl
+  const { data, error } = await supabase.functions.invoke<T>('recipe-photo', { body })
+  if (!error && data) return data
 
   let code: string | undefined
   if (error instanceof FunctionsHttpError) {
