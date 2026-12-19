@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useRecipes } from '../RecipesContext'
 import { DIFFICULTY_LABELS, allergenList, conflictingAllergens } from '../domain/recipe'
 import { approxPrice, euros, formatQuantity, ratingLabel } from '../domain/format'
 import { useProfile } from '../../profile/ProfileContext'
 import { useAuth } from '../../auth/AuthContext'
-import { PhotoFailure, generatePhoto } from '../data/generatePhoto'
+import { PhotoFailure, generatePhoto, uploadCataloguePhoto } from '../data/generatePhoto'
 import { deleteImages } from '../../../shared/media/deleteImages'
 import { AuthorAvatar } from '../ui/RecipeCard'
 import { RecipeSkeleton } from '../../../shared/ui/skeletons/PageSkeletons'
@@ -20,7 +20,8 @@ const ADMIN_EMAILS = (import.meta.env.VITE_ADMIN_EMAILS ?? '')
 export function RecipePage() {
   const { id } = useParams()
   const { recipeById, loading, refresh } = useRecipes()
-  const [photoState, setPhotoState] = useState<{ busy: boolean; error?: string }>({ busy: false })
+  const [photoState, setPhotoState] = useState<{ busy?: 'ai' | 'upload'; error?: string }>({})
+  const fileInput = useRef<HTMLInputElement>(null)
   const r = recipeById(id)
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -36,17 +37,24 @@ export function RecipePage() {
   /** Own recipes, and catalogue recipes for admins, can get a photo made with AI */
   const canMakePhoto = r.authorId ? isMine : isAdmin
 
-  const makePhoto = async () => {
-    setPhotoState({ busy: true })
+  const changePhoto = async (busy: 'ai' | 'upload', change: () => Promise<unknown>) => {
+    setPhotoState({ busy })
     const previous = r.photo
     try {
-      await generatePhoto({ recipeId: r.id })
+      await change()
       void deleteImages([previous])
       await refresh()
-      setPhotoState({ busy: false })
+      setPhotoState({})
     } catch (err) {
-      setPhotoState({ busy: false, error: err instanceof PhotoFailure ? err.message : 'No se ha podido crear la foto.' })
+      setPhotoState({ error: err instanceof PhotoFailure ? err.message : 'No se ha podido cambiar la foto.' })
     }
+  }
+  const makePhoto = () => changePhoto('ai', () => generatePhoto({ recipeId: r.id }))
+  const uploadPhoto = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = ''
+    if (!file) return
+    const ai = confirm('¿Esta foto está hecha con IA?\n\nAceptar: sí, llevará la etiqueta «IA».\nCancelar: no, es una foto real.')
+    await changePhoto('upload', () => uploadCataloguePhoto(r.id, file, ai))
   }
 
   const factor = servings / r.servings
@@ -115,10 +123,34 @@ export function RecipePage() {
       {r.description && <p className="rdesc">{r.description}</p>}
       {canMakePhoto && (
         <div className="photo-ai">
-          <button className="btn sm sec" disabled={photoState.busy} onClick={() => void makePhoto()}>
+          <button className="btn sm sec" disabled={Boolean(photoState.busy)} onClick={() => void makePhoto()}>
             <Icon name="spark" small />
-            {photoState.busy ? 'Creando foto… (unos segundos)' : r.photo ? 'Rehacer foto con IA' : 'Crear foto con IA'}
+            {photoState.busy === 'ai'
+              ? 'Creando foto… (unos segundos)'
+              : r.photo
+                ? 'Rehacer foto con IA'
+                : 'Crear foto con IA'}
           </button>
+          {/* Authors upload theirs from the editor; the catalogue has none */}
+          {!r.authorId && (
+            <>
+              <button
+                className="btn sm sec"
+                disabled={Boolean(photoState.busy)}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Icon name="camera" small />
+                {photoState.busy === 'upload' ? 'Subiendo foto…' : 'Subir foto'}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => void uploadPhoto(e.target.files?.[0])}
+              />
+            </>
+          )}
           {photoState.error && (
             <p className="form-error" role="alert">
               <Icon name="alert" small />

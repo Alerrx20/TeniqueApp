@@ -27,7 +27,18 @@ export async function generatePhoto(input: Input): Promise<string> {
   return photoUrl
 }
 
-async function callFunction<T>(body: Input | { recipeId: string; photoUrl: string }): Promise<T> {
+/** Puts a photo chosen by an admin on a catalogue recipe, which has no editor */
+export async function uploadCataloguePhoto(recipeId: string, file: File, aiGenerated: boolean): Promise<void> {
+  let photoUrl: string
+  try {
+    photoUrl = await uploadImage(file, 'recipe')
+  } catch (err) {
+    throw new PhotoFailure(err instanceof UploadFailure ? err.message : 'No se ha podido subir la foto.')
+  }
+  await callFunction({ recipeId, photoUrl, aiGenerated })
+}
+
+async function callFunction<T>(body: Input | { recipeId: string; photoUrl: string; aiGenerated?: boolean }): Promise<T> {
   if (!supabase) throw new PhotoFailure('Las cuentas aún no están activadas en esta versión.')
   const { data, error } = await supabase.functions.invoke<T>('recipe-photo', { body })
   if (!error && data) return data

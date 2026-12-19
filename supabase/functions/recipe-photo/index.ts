@@ -10,7 +10,8 @@
  *   { title, description?, ingredients?, steps? }    -> { image, mimeType, remaining } for a recipe being written
  *   { recipeId }                                     -> the same for a saved recipe: the user's own,
  *                                                      or catalogue recipes for admins
- *   { recipeId, photoUrl }                           -> { publicUrl }: puts the uploaded photo on that recipe
+ *   { recipeId, photoUrl, aiGenerated? }             -> { publicUrl }: puts the uploaded photo on that recipe,
+ *                                                      labelled as made with AI unless aiGenerated is false
  *
  * Errors:   { error: 'daily_limit' } 429 · { error: 'busy' } 503 · { error: 'no_quota' } 503 · { error: 'forbidden' } 403
  *           { error: 'not_found' } 404 · { error: 'invalid_photo' } 400 · { error: 'server_error' } 500 · 400 for bad input
@@ -259,7 +260,7 @@ export default {
         if (!media) return json({ error: 'invalid_photo' }, 400)
         const { error: updateError } = await db
           .from('recipes')
-          .update({ photo_url: photoUrl, ai_generated: true })
+          .update({ photo_url: photoUrl, ai_generated: input.aiGenerated !== false })
           .eq('id', recipeId)
         if (updateError) {
           console.error('recipe update failed', updateError)
