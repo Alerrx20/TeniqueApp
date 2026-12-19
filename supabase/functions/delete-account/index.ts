@@ -4,9 +4,9 @@
  * Request:  POST { confirm: 'BORRAR' }   // the word the user types in the profile page
  * Response: { deleted: true }
  *
- * The database does the rest through its foreign keys: profile, allergies, favorites, recipes (published
- * ones too) and usage counters go with the account. Photos keep a row in media without an owner, and the
- * daily media-cleanup function removes the files from R2.
+ * The database does the rest: profile, allergies, favorites, drafts and usage counters go with the account.
+ * Published recipes stay without their author's name (trigger keep_published_recipes). Photos keep a row in
+ * media without an owner, and the daily media-cleanup function removes from R2 the ones no recipe shows.
  */
 import { withSupabase } from 'npm:@supabase/server@1'
 

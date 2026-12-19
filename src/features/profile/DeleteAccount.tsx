@@ -46,8 +46,12 @@ export function DeleteAccount() {
     <form className="pf-card pf-form pf-danger" onSubmit={submit}>
       <h2>Borrar mi cuenta</h2>
       <p className="sub">
-        Se borrarán para siempre tu perfil, tus alergias, tus favoritos y todas tus recetas, también las publicadas. Tus
-        fotos se eliminan en un día como máximo. No se puede deshacer.
+        Se borrarán para siempre tu perfil, tus alergias, tus favoritos, tus borradores y las fotos que no estén en una
+        receta publicada. No se puede deshacer.
+      </p>
+      <p className="sub">
+        Tus recetas publicadas se quedan, con sus fotos y sin tu nombre, como «Cocinero anónimo», para quienes las hayan
+        guardado. Si no quieres que se queden, bórralas antes desde Mi cocina.
       </p>
       <label className="field">
         <span>Escribe {CONFIRM_WORD} para confirmar</span>
